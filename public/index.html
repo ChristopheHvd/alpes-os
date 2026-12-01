@@ -1041,6 +1041,15 @@ a.pf-card.res-cours p { color: var(--accent); }
 .st.late { color: var(--crit); background: color-mix(in srgb, var(--crit) 12%, transparent); }
 .st.devis { background: transparent; border: 1px dashed var(--line); color: var(--ink-3); }
 .fin-add { margin-top: 18px; }
+.fin-more { margin-top: 10px; }
+.fin-check { margin-top: 14px; padding: 10px 14px; font-size: 13px; color: var(--ink-2); }
+.fin-check summary { cursor: pointer; list-style: none; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.fin-check summary::-webkit-details-marker { display: none; }
+.fin-check summary .sp { flex: 1; }
+.fin-check ul { margin: 8px 0 0; padding-left: 18px; }
+.fin-check li { margin: 4px 0; }
+.fin-check li small { display: block; color: var(--ink-3); }
+.fin-check .warn { color: var(--crit); }
 .fin-add summary { cursor: pointer; font: 500 13px var(--font); color: var(--accent); list-style: none; }
 .fin-add summary::-webkit-details-marker { display: none; }
 .fin-add form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; margin-top: 10px; }
@@ -2578,6 +2587,8 @@ const pfSections = x => {
 const EUR = n => n.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const isoToday = () => new Date().toLocaleDateString('sv-SE');
 let fin = null;
+let finAll = false;   // Échéances: the full list instead of the five around today
+const FIN_SHOWN = 5;
 function pfFinRows() {
   if (!fin) return [];
   const P = Object.fromEntries(fin.projects.map(p => [p.slug, p]));
@@ -2593,7 +2604,17 @@ const finClient = slug => demoOn ? esc(pfClientTitle(slug)) : `<a href="${pfHref
 function pfFinance() {
   const rows = pfFinRows(), f = finSummary(rows);
   const d = iso => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' });
-  const sorted = [...rows].sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999'));
+  // Échéances: most recent first, five around today by default (undated and overdue
+  // always shown); what was cashed more than a month ago only behind "Tout afficher".
+  const today = isoToday(), monthAgo = (x => (x.setMonth(x.getMonth() - 1), x.toLocaleDateString('sv-SE')))(new Date());
+  const desc = (a, b) => (b.date || '9999').localeCompare(a.date || '9999');
+  const old = r => r.statut === 'encaisse' && r.date && r.date < monthAgo;
+  const pinned = rows.filter(r => !old(r) && (!r.date || r.late));
+  const gap = r => Math.abs(Date.parse(r.date) - Date.parse(today));
+  const near = rows.filter(r => !old(r) && r.date && !r.late).sort((a, b) => gap(a) - gap(b)).slice(0, FIN_SHOWN);
+  const short = [...pinned, ...near].sort(desc);
+  const sorted = finAll ? [...rows].sort(desc) : short;
+  const hiddenN = rows.length - short.length;
   const undated = rows.filter(r => r.statut !== 'encaisse' && !r.date).reduce((a, r) => a + r.montant, 0);
   const byClient = Object.values(rows.reduce((acc, r) => {
     const c = acc[r.client] ??= { slug: r.client, encaisse: 0, a_encaisser: 0, devis: 0 };
@@ -2612,9 +2633,10 @@ function pfFinance() {
   return `
     <div class="fin-kpis">
       <div class="pane kpi"><small>Encaissé en ${f.year}</small><b>${EUR(f.cashed)}</b><span>${f.cashedN} paiement${f.cashedN > 1 ? 's' : ''}</span></div>
-      <div class="pane kpi"><small>À encaisser</small><b>${EUR(f.due)}</b><span>${finNextLabel(f)}</span></div>
+      <div class="pane kpi"><small>À encaisser en ${esc(f.month)}</small><b>${EUR(f.due)}</b><span>${finNextLabel(f)}</span></div>
       <div class="pane kpi"><small>Projection ${esc(f.window)}</small><b>${EUR(f.sure + f.leads)}</b><span>${EUR(f.sure)} sûrs + ${EUR(f.leads)} de pistes</span></div>
     </div>
+    ${demoOn ? '' : finCheckBlock()}
     <div class="fin-row">
       <section class="pane fin-chart-card" aria-labelledby="fin-h-chart">
         <div class="fin-head"><h2 id="fin-h-chart">Encaissements par mois</h2>
@@ -2638,6 +2660,7 @@ function pfFinance() {
         <td>${esc(r.libelle)}<small>${esc(r.note.title)}${r.ref ? ' · ' + esc(r.ref) : ''}</small></td>
         <td class="amt">${EUR(r.montant)}</td><td>${chip(r)}</td><td>${act(r)}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Aucune échéance renseignée.</td></tr>'}</tbody>
     </table></div>
+    ${hiddenN ? `<button class="btn sm ghost fin-more" data-fin-all>${finAll ? 'Réduire aux échéances proches' : `Tout afficher (${hiddenN} de plus, dont les encaissements de plus d'un mois)`}</button>` : ''}
     <h2 class="fin-sec">Par client</h2>
     <div class="fin-table"><table>
       <thead><tr><th>Client</th><th class="amt">Encaissé</th><th class="amt">À encaisser</th><th class="amt">Devis</th><th class="amt">Total</th></tr></thead>
@@ -2708,6 +2731,32 @@ function drawFinanceChart(box) {
   });
 }
 
+// The daily check (lib/finance-check.js): when it ran, what it corrected, what is left
+// to check by hand, and which sources it could not read.
+let finCheck = null;
+function finCheckBlock() {
+  const c = finCheck;
+  if (!c) return '';
+  const when = iso => new Date(iso).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const btn = `<button class="btn sm" data-fin-check${c.running ? ' disabled' : ''}>${c.running ? 'Vérification en cours…' : 'Vérifier maintenant'}</button>`;
+  if (!c.at && !c.error) return `<div class="pane fin-check"><details><summary><span>Vérification quotidienne des montants : pas encore passée${c.auto ? `, chaque jour dès ${esc(c.heure)}` : ' (instance de test : seulement à la demande)'}.</span><span class="sp"></span>${btn}</summary></details></div>`;
+  const ap = c.appliques ?? [], av = c.a_verifier ?? [];
+  const bad = Object.entries(c.sources ?? {}).filter(([, v]) => /introuvable|non connect|illisible/.test(v));
+  const fixLine = x => `<li>${esc(x.libelle)}, ${EUR(x.montant)}${x.date ? `, ${esc(x.date.split('-').reverse().join('/'))}` : ''} · ${esc({ encaisse: 'encaissé', a_encaisser: 'à encaisser', devis: 'devis' }[x.statut] ?? x.statut)}${x.raison ? ` <span class="warn">(${esc(x.raison)})</span>` : ''}<small>${esc(x.preuve)}</small></li>`;
+  const head = c.error && (!c.at || c.errorAt > c.at) ? `<span class="warn">Dernière vérification échouée (${esc(when(c.errorAt))}) : ${esc(c.error.slice(0, 160))}</span>`
+    : `<span>Vérifié ${esc(when(c.at))} · ${ap.length} correction${ap.length > 1 ? 's' : ''} appliquée${ap.length > 1 ? 's' : ''}${av.length ? ` · <b class="warn">${av.length} à vérifier</b>` : ''}${bad.length ? ` · <span class="warn">${bad.length} source${bad.length > 1 ? 's' : ''} illisible${bad.length > 1 ? 's' : ''}</span>` : ''}</span>`;
+  return `<div class="pane fin-check"><details${av.length || bad.length ? ' open' : ''}><summary>${head}<span class="sp"></span>${btn}</summary>
+    ${c.resume ? `<p>${esc(c.resume)}</p>` : ''}
+    ${ap.length ? `<b>Appliqué</b><ul>${ap.map(fixLine).join('')}</ul>` : ''}
+    ${av.length ? `<b>À vérifier</b><ul>${av.map(fixLine).join('')}</ul>` : ''}
+    <small class="fin-foot">Sources : ${Object.entries(c.sources ?? {}).map(([k, v]) => `${esc(k.replace('_', ' '))} : ${esc(v)}`).join(' · ') || 'non renseignées'}. Chaque jour dès ${esc(c.heure ?? '')}${c.auto ? '' : ' (instance de test : seulement à la demande)'}.</small>
+  </details></div>`;
+}
+async function loadFinCheck() {
+  if (demoOn) return;
+  finCheck = await api('/api/finance/verification').catch(() => null);
+  if (!$('#finview').hidden && fin) renderFinview();
+}
 function pfFinanceWire(el) {
   drawFinanceChart($('#fin-chart'));
   const patch = async (slug, idx, body) => {
@@ -2723,6 +2772,13 @@ function pfFinanceWire(el) {
     if (body.statut === 'encaisse') body.date = isoToday();
     patch(b.dataset.slug, b.dataset.idx, body);
   });
+  el.querySelectorAll('[data-fin-check]').forEach(b => b.onclick = async () => {
+    finCheck = { ...finCheck, running: true }; renderFinview();
+    const r = await api('/api/finance/verification/run', { method: 'POST' }).catch(e => ({ error: e.message }));
+    finCheck = r; if (r.error) toast(r.error, true);
+    loadFinance();
+  });
+  el.querySelectorAll('[data-fin-all]').forEach(b => b.onclick = () => { finAll = !finAll; renderFinview(); });
   el.querySelectorAll('[data-fin-date]').forEach(i => i.onchange = () => patch(i.dataset.slug, i.dataset.idx, { date: i.value }));
   el.querySelectorAll('[data-fin-compte]').forEach(i => i.onchange = () => patch(i.dataset.slug, i.dataset.idx, { compte: i.checked }));
   if ($('#fin-form')) $('#fin-form').onsubmit = async e => {
@@ -2775,37 +2831,43 @@ function renderFinview(error) {
   el.innerHTML = pfFinance();
   pfFinanceWire(el);
 }
-// The three figures both screens show: cashed this year, signed and expected, and
-// what the next three months should bring (expected + quotes counted as likely).
+// The three figures both screens show: cashed this year, what is left to cash this
+// month (overdue included), and what the next three months should bring (expected +
+// quotes counted as likely). What is due later or has no date is said under the figure.
 function finSummary(rows) {
   const today = isoToday(), now = new Date(), y = now.getFullYear();
+  const monthEnd = new Date(y, now.getMonth() + 1, 0).toLocaleDateString('sv-SE');
   const end = new Date(y, now.getMonth() + 4, 0).toLocaleDateString('sv-SE');
   const mon = k => new Date(y, now.getMonth() + k, 1).toLocaleDateString('fr-FR', { month: 'short' });
   const inWindow = r => r.date && r.date <= end;
   const cashed = rows.filter(r => r.statut === 'encaisse' && r.date.startsWith(String(y)));
-  const due = rows.filter(r => r.statut === 'a_encaisser');
-  const sure = due.filter(inWindow), leads = rows.filter(r => r.statut === 'devis' && r.compte && inWindow(r));
+  const open = rows.filter(r => r.statut === 'a_encaisser');
+  const due = open.filter(r => r.date && r.date <= monthEnd);
+  const sure = open.filter(inWindow), leads = rows.filter(r => r.statut === 'devis' && r.compte && inWindow(r));
   const next = due.filter(r => r.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
   const sum = l => l.reduce((a, r) => a + r.montant, 0);
   return {
-    year: y, window: `${mon(1)}–${mon(3)}`, cashed: sum(cashed), cashedN: cashed.length,
-    due: sum(due), late: sum(due.filter(r => r.late)), next, sure: sum(sure), leads: sum(leads),
+    year: y, window: `${mon(1)}–${mon(3)}`, month: now.toLocaleDateString('fr-FR', { month: 'long' }), cashed: sum(cashed), cashedN: cashed.length,
+    due: sum(due), dueN: due.length, later: sum(open.filter(r => r.date > monthEnd)), undated: sum(open.filter(r => !r.date)),
+    late: sum(due.filter(r => r.late)), next, sure: sum(sure), leads: sum(leads),
   };
 }
 const finNextLabel = (f, d = iso => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })) =>
-  f.late ? `<em class="late">! ${EUR(f.late)} en retard</em>` : f.next ? `${esc(pfClientTitle(f.next.client))}, le ${d(f.next.date)}` : 'rien de prévu';
+  [f.late ? `<em class="late">! ${EUR(f.late)} en retard</em>` : f.next ? `${esc(pfClientTitle(f.next.client))}, le ${d(f.next.date)}` : 'rien d\'autre ce mois-ci',
+    f.later + f.undated ? `puis ${EUR(f.later + f.undated)}${f.undated ? ` dont ${EUR(f.undated)} sans date` : ''}` : ''].filter(Boolean).join(' · ');
 function renderFinWidget(error) {
   const el = $('#finw');
   if (error || !fin) { el.innerHTML = `<span class="lbl">${esc(error || 'Chargement…')}</span>`; return; }
   const f = finSummary(pfFinRows());
   el.innerHTML = `<div class="kpi"><small>Encaissé en ${f.year}</small><b class="enc">${EUR(f.cashed)}</b><span>${f.cashedN} paiement${f.cashedN > 1 ? 's' : ''}</span></div>
-    <div class="kpi"><small>À encaisser</small><b class="att">${EUR(f.due)}</b><span>${finNextLabel(f)}</span></div>
+    <div class="kpi"><small>À encaisser en ${esc(f.month)}</small><b class="att">${EUR(f.due)}</b><span>${finNextLabel(f)}</span></div>
     <div class="kpi"><small>Projection ${esc(f.window)}</small><b>${EUR(f.sure + f.leads)}</b><span>${EUR(f.sure)} sûrs + ${EUR(f.leads)} de pistes</span></div>`;
 }
 function onFinHash() {
   if (location.hash !== '#finances') return;
   renderFinview();
   loadFinance();
+  loadFinCheck();
 }
 addEventListener('hashchange', onFinHash);
 
