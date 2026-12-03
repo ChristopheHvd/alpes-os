@@ -13,7 +13,7 @@ affichées par un jeu fictif.
 
 | Onglet | Contenu |
 |------|---------|
-| Aujourd'hui | Bande Finances (encaissé, à encaisser ce mois-ci, projection sur 3 mois), la todo du jour lue et écrite dans le second brain, les projets en cours, les agents, le post LinkedIn du jour |
+| Aujourd'hui | Bande Finances (encaissé, à encaisser ce mois-ci, projection sur 3 mois), puis trois colonnes À faire / En cours / Fait : une carte par projet, tâches de la todo du second brain à cocher ou glisser, lancer un agent ou reporter (demain, semaine pro, un jour, une date). La revue horaire ferme une tâche faite et l'agent qui y travaillait. Ce qui a bougé tout seul est replié en bas |
 | Projets | Les projets au long cours, avec leur prochaine étape éditable |
 | Finances | Échéances lues dans le frontmatter de `brain/finance` (les cinq autour d'aujourd'hui, les plus récentes en haut, les encaissements de plus d'un mois masqués), graphique mensuel, devis cochés « comptés » dans la projection, résultat de la vérification quotidienne |
 | LinkedIn | Le plan éditorial du mois : post du jour préparé chaque matin par Claude, retouche, publication directe sur le profil |
