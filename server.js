@@ -8,7 +8,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getGraph, readNote } from './lib/brain.js';
-import { readTodo, writeTodo, completeCarried, addItem, tidyTodo } from './lib/todo.js';
+import { readTodo, writeTodo, completeCarried, addItem, tidyTodo, recentDone, snoozeTask, wakeTasks, setDone, taskKey } from './lib/todo.js';
+import { makeBoard, groupCards, pickWeekDay, dayShift, NO_PROJECT } from './lib/board.js';
 import { makeGoogle } from './lib/google.js';
 import { makeMail } from './lib/mail.js';
 import { makeSendLog } from './lib/mailsend.js';
@@ -170,6 +171,17 @@ const delegations = makeDelegations(ROOT, {
     bundle.append(path.join(cfg.secondBrain, 'brain', 'journal', 'delegations.md'), block, { header: DELEG_HEADER, subject: `Délégation : ${d.tache}`, why: `passage de l'agent délégué (${event})` });
   },
 });
+// the home board's own state (En cours by hand, postponed tasks, colours, what moved on its own)
+const board = makeBoard(path.join(ROOT, 'output', 'board.json'));
+// the agent working on a todo task, if any: launched from the task (source) or named after it
+const agentFor = (t, list = delegations.list()) => list.find(d => same(d.source ?? '') === same(t) || same(d.tache) === same(t)) ?? null;
+// a task done or dropped: its agent stops and closes with it
+function closeAgentOf(t, id = null) {
+  const d = id ? delegations.get(id) : agentFor(t);
+  if (!d || d.statut === 'clos') return null;
+  try { return delegations.close(d.id, { force: true }); } catch (e) { return null; }
+}
+
 process.on('SIGTERM', () => { delegations.stopAll(); process.exit(0); });
 process.on('SIGINT', () => { delegations.stopAll(); process.exit(0); });
 const runner = makeRunner(ROOT, { ...cfg.claude, apps: cfg.apps, secondBrain: cfg.secondBrain, driveRoot });
@@ -463,7 +475,7 @@ async function standupContext(slot) {
     })),
     chantiers: delegations.list().slice(0, 10).map(d => ({
       titre: d.tache, projet: 'délégation', statut: d.statut, question: d.question, resume: d.resume ?? d.raison,
-      depuis_jours: daysSince(d.etapes[d.etapes.length - 1].fin ?? d.creeLe), reprise_prevue: null,
+      depuis_jours: daysSince(d.etapes.at(-1)?.fin ?? d.creeLe), reprise_prevue: null,
     })),
   };
 }
@@ -1144,6 +1156,7 @@ async function reviewContext({ since } = {}) {
   const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
   const todo = readTodo(todoFile);
   const open = [...todo.items.filter(i => !i.done), ...todo.carried];
+  const agents = delegations.list();
   let agenda = [], agendaErreur = null;
   try {
     const c = await calendar.upcoming({ ...calOpts(), days: 1, max: 15 });
@@ -1160,10 +1173,14 @@ async function reviewContext({ since } = {}) {
   const noteClosed = n => n.projet ? closed.has(n.projet) : n.projects.length > 0 && n.projects.every(s => closed.has(s));
   return {
     maintenant: now.toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }),
-    taches_du_jour: open.map((i, n) => ({
+    // open tasks, then the agents at work on something that is not on the list
+    taches_du_jour: [...open.map(i => ({ ...i, dg: agentFor(i.t, agents) })),
+      ...agents.filter(d => !open.some(i => agentFor(i.t, agents) === d)).map(d => ({ t: d.tache, dg: d }))].map((i, n) => ({
       id: n + 1, t: i.t, ...(i.s ? { contexte: i.s } : {}),
       ...(i.p ? { priorite: i.p === 'h' ? 'haute' : 'moyenne' } : {}), ...(i.from ? { reportee_du: i.from } : {}),
+      ...(i.dg ? { agent: AGENT_ST[i.dg.statut] ?? i.dg.statut, ...(i.dg.resume ? { agent_resume: i.dg.resume.slice(0, 300) } : {}), delegation: i.dg.id } : {}),
     })),
+    reportees_un_jour: board.someday().filter(x => todo.later.some(l => taskKey(l.t) === taskKey(x.t))).map((x, n) => ({ id: n + 1, t: x.t, reportee_le: x.at.slice(0, 10) })),
     faites_aujourdhui: todo.items.filter(i => i.done).map(i => i.t),
     plus_tard: todo.later.map(i => i.t),
     activite_claude_code: await claudeActivity({ since: midnight.getTime() }),
@@ -1246,20 +1263,149 @@ const review = makeReview(path.join(ROOT, 'output', 'review.json'), {
   auto: sbQueue === CURATOR_QUEUE || process.env.ALPES_OS_REVIEW_AUTO === '1',
 }, {
   context: reviewContext, propositions,
-  // a task the review found done is ticked, a past one dropped, in the day it sits in
-  fermer: item => completeCarried(todoFile, item.from ?? readTodo(todoFile).date, item.t, item.statut === 'depassee' ? '-' : 'x'),
+  // a task the review found done is ticked, a past one dropped, in the day it sits in,
+  // and the agent working on it is stopped and closed
+  fermer: item => {
+    closeAgentOf(item.t, item.delegation);
+    board.setDoing(item.t, false);
+    board.markDone(item.t, localToday());
+    return completeCarried(todoFile, item.from ?? readTodo(todoFile).date, item.t, item.statut === 'depassee' ? '-' : 'x');
+  },
+  // a task postponed with no date, brought back by a fact
+  remonter: ({ t, why }) => {
+    if (!readTodo(todoFile).later.some(l => taskKey(l.t) === taskKey(t))) throw new Error('plus dans « Plus tard »');
+    wakeTasks(todoFile, [t]);
+    board.unsnooze(t);
+    board.log({ quoi: 'remontee', t, why });
+  },
 });
 setInterval(() => review.tick(), 60e3).unref();
 app.get('/api/review', (req, res) => res.json(review.status()));
 app.post('/api/review/confirmer', (req, res) => { try { res.json(review.confirmer()); } catch (e) { res.status(400).json({ error: e.message }); } });
 app.post('/api/review/rouvrir', (req, res) => {
-  try { res.json(review.rouvrir(String(req.body?.t ?? ''), item => completeCarried(todoFile, item.from ?? readTodo(todoFile).date, item.t, ' '))); }
+  try { res.json(review.rouvrir(String(req.body?.t ?? ''), item => { board.markDone(item.t, null); return completeCarried(todoFile, item.from ?? readTodo(todoFile).date, item.t, ' '); })); }
   catch (e) { res.status(400).json({ error: e.message }); }
 });
 // the Relancer button: waits for the review, or for the one already running
 app.post('/api/review/run', async (req, res) => {
   try { await review.run('demandée').done; res.json(review.status()); }
   catch (e) { res.status(500).json({ ...review.status(), error: e.message }); }
+});
+
+// ---------- the home board: À faire / En cours / Fait ----------
+const AGENT_ST = { en_cours: 'en cours', pret: 'à relire', bloque: 'question', echec: 'échec', interrompu: 'interrompu', clos: 'clos' };
+const frDay = iso => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'numeric' });
+const projTitle = slug => (slug && listProjects(cfg.secondBrain, { all: true }).find(p => p.slug === slug)?.title) || slug || '';
+
+// dated postponements whose day has come go back to today's list
+function wakeDue() {
+  const due = board.due(localToday());
+  if (!due.length) return;
+  wakeTasks(todoFile, due);
+  for (const t of due) {
+    const s = board.snoozed(t);
+    board.unsnooze(t);
+    board.log({ quoi: 'revenue', t, why: `reportée au ${frDay(s.until)}` });
+  }
+}
+setInterval(() => { try { wakeDue(); } catch (e) { console.error('board', e.message); } }, 10 * 60e3).unref();
+
+function boardView() {
+  wakeDue();
+  const today = localToday();
+  const todo = readTodo(todoFile);
+  const agents = delegations.list();
+  const open = [...todo.items.filter(i => !i.done), ...todo.carried];
+  const since = dayShift(today, -6);
+  board.prune(new Set(open.map(i => taskKey(i.t))), new Set(todo.later.map(i => taskKey(i.t))), since);
+  const agentView = d => d && { id: d.id, statut: d.statut, etat: AGENT_ST[d.statut] ?? d.statut, enCours: d.enCours, resume: d.resume ?? null, question: d.question ?? null, activite: d.activite ?? null };
+  const task = (i, extra = {}) => ({ t: i.t, s: i.s || '', p: i.p || '', from: i.from ?? null, ...extra });
+  const aFaire = [], enCours = [];
+  for (const i of open) {
+    const d = agentFor(i.t, agents);
+    (d || board.isDoing(i.t) ? enCours : aFaire).push(task(i, { agent: agentView(d) }));
+  }
+  for (const d of agents) {
+    if (open.some(i => agentFor(i.t, agents) === d)) continue;
+    enCours.push({ t: d.tache, s: projTitle(d.projet), p: '', from: null, agent: agentView(d), agentOnly: true });
+  }
+  // a task carried for weeks and ticked today shows today, on top
+  const done = recentDone(todoFile, 60, today).map(i => task(i, { date: board.doneDay(i.t) ?? i.date }))
+    .filter(i => i.date >= since).sort((a, b) => b.date.localeCompare(a.date));
+  const r = review.status();
+  const sameDay = iso => !!iso && localToday(new Date(iso)) === today;
+  const weekAgo = Date.now() - 7 * 864e5;
+  const journal = [
+    ...(sameDay(r.at) ? r.fermees ?? [] : []).map(f => ({ at: f.at, t: f.t, quoi: f.statut === 'depassee' ? 'depassee' : 'faite', why: f.preuve, rouvrir: true })),
+    ...board.journal().filter(e => Date.parse(e.at) >= weekAgo),
+  ].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 40);
+  return {
+    today,
+    cols: { todo: groupCards(aFaire, board.color), doing: groupCards(enCours, board.color), done: groupCards(done, board.color, { keepOrder: true }) },
+    later: todo.later.map(i => { const z = board.snoozed(i.t); return { t: i.t, s: i.s || '', p: i.p || '', until: z ? z.until ?? 'unjour' : null }; }),
+    review: { at: r.at ?? null, running: !!r.running, auto: r.auto, next: r.next ?? null, error: r.error && (!r.at || r.errorAt > r.at) ? r.error : null },
+    aConfirmer: sameDay(r.at) ? r.a_confirmer ?? [] : [],
+    journal,
+    noProject: NO_PROJECT,
+  };
+}
+app.get('/api/board', (req, res) => { try { res.json(boardView()); } catch (e) { res.status(500).json({ error: e.message }); } });
+
+// one task (or a whole card: several) to another column
+function moveTask(t, to) {
+  const todo = readTodo(todoFile);
+  const k = taskKey(t);
+  const inLater = todo.later.some(i => taskKey(i.t) === k);
+  const isDone = recentDone(todoFile, 60).some(i => taskKey(i.t) === k) && ![...todo.items.filter(i => !i.done), ...todo.carried].some(i => taskKey(i.t) === k);
+  const isOpen = !isDone && !inLater && [...todo.items, ...todo.carried].some(i => taskKey(i.t) === k);
+  if (to === 'done') {
+    closeAgentOf(t);
+    board.setDoing(t, false); board.unsnooze(t);
+    if (isOpen || inLater) { setDone(todoFile, t, true); board.markDone(t, localToday()); }
+    return;
+  }
+  if (inLater) { wakeTasks(todoFile, [t]); board.unsnooze(t); }
+  if (isDone) { setDone(todoFile, t, false); board.markDone(t, null); }
+  if (to === 'todo') closeAgentOf(t);
+  board.setDoing(t, to === 'doing');
+}
+app.post('/api/board/move', (req, res) => {
+  const to = req.body?.to, list = [req.body?.t, ...(req.body?.tasks ?? [])].filter(x => typeof x === 'string' && x.trim());
+  if (!['todo', 'doing', 'done'].includes(to) || !list.length) return res.status(400).json({ error: 'tâche et colonne requises' });
+  try { for (const t of list) moveTask(t, to); res.json(boardView()); }
+  catch (e) { res.status(400).json({ error: e.message }); }
+});
+
+// Reporter: demain, semaine pro (the lightest day of next week in the agenda), un jour
+// (the review brings it back when a fact calls for it) or a given date
+async function nextWeekEvents() {
+  const out = [];
+  try { const g = await calendar.upcoming({ ...calOpts(), days: 14, max: 120 }); if (!g.needsScope) out.push(...g.events); } catch (e) { /* no agenda: pick on postponements alone */ }
+  if (calInfomaniak.actif()) { try { out.push(...await calInfomaniak.events({ days: 14 })); } catch (e) { /* idem */ } }
+  return out;
+}
+app.post('/api/board/snooze', async (req, res) => {
+  const t = String(req.body?.t ?? '').trim(), quand = String(req.body?.quand ?? '');
+  if (!t) return res.status(400).json({ error: 'tâche requise' });
+  const today = localToday();
+  let until;
+  if (quand === 'demain') { const d = new Date(); d.setDate(d.getDate() + 1); until = localToday(d); }
+  else if (quand === 'semaine') until = pickWeekDay(today, await nextWeekEvents(), board.taken());
+  else if (quand === 'unjour') until = null;
+  else if (/^\d{4}-\d{2}-\d{2}$/.test(quand) && quand > today) until = quand;
+  else return res.status(400).json({ error: 'quand : demain, semaine, unjour ou une date à venir' });
+  try {
+    if (agentFor(t)) return res.status(400).json({ error: 'un agent travaille sur cette tâche : arrête-le avant de la reporter' });
+    snoozeTask(todoFile, t);
+    board.snooze(t, until);
+    res.json({ ...boardView(), until, quand: until ? frDay(until) : 'un jour' });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+// back from "Plus tard" by hand
+app.post('/api/board/wake', (req, res) => {
+  const t = String(req.body?.t ?? '').trim();
+  try { wakeTasks(todoFile, [t]); board.unsnooze(t); res.json(boardView()); }
+  catch (e) { res.status(400).json({ error: e.message }); }
 });
 
 // CONTEXTE.md for a task an agent takes on: the project's note, its clients' and
