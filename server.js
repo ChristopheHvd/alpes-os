@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getGraph, readNote } from './lib/brain.js';
 import { readTodo, writeTodo, completeCarried, addItem, tidyTodo, recentDone, snoozeTask, wakeTasks, setDone, taskKey } from './lib/todo.js';
-import { makeBoard, groupCards, pickWeekDay, NO_PROJECT } from './lib/board.js';
+import { makeBoard, groupCards, pickWeekDay, dayShift, NO_PROJECT } from './lib/board.js';
 import { makeGoogle } from './lib/google.js';
 import { makeMail } from './lib/mail.js';
 import { makeSendLog } from './lib/mailsend.js';
@@ -475,7 +475,7 @@ async function standupContext(slot) {
     })),
     chantiers: delegations.list().slice(0, 10).map(d => ({
       titre: d.tache, projet: 'délégation', statut: d.statut, question: d.question, resume: d.resume ?? d.raison,
-      depuis_jours: daysSince(d.etapes[d.etapes.length - 1].fin ?? d.creeLe), reprise_prevue: null,
+      depuis_jours: daysSince(d.etapes.at(-1)?.fin ?? d.creeLe), reprise_prevue: null,
     })),
   };
 }
@@ -1268,6 +1268,7 @@ const review = makeReview(path.join(ROOT, 'output', 'review.json'), {
   fermer: item => {
     closeAgentOf(item.t, item.delegation);
     board.setDoing(item.t, false);
+    board.markDone(item.t, localToday());
     return completeCarried(todoFile, item.from ?? readTodo(todoFile).date, item.t, item.statut === 'depassee' ? '-' : 'x');
   },
   // a task postponed with no date, brought back by a fact
@@ -1282,7 +1283,7 @@ setInterval(() => review.tick(), 60e3).unref();
 app.get('/api/review', (req, res) => res.json(review.status()));
 app.post('/api/review/confirmer', (req, res) => { try { res.json(review.confirmer()); } catch (e) { res.status(400).json({ error: e.message }); } });
 app.post('/api/review/rouvrir', (req, res) => {
-  try { res.json(review.rouvrir(String(req.body?.t ?? ''), item => completeCarried(todoFile, item.from ?? readTodo(todoFile).date, item.t, ' '))); }
+  try { res.json(review.rouvrir(String(req.body?.t ?? ''), item => { board.markDone(item.t, null); return completeCarried(todoFile, item.from ?? readTodo(todoFile).date, item.t, ' '); })); }
   catch (e) { res.status(400).json({ error: e.message }); }
 });
 // the Relancer button: waits for the review, or for the one already running
@@ -1315,7 +1316,8 @@ function boardView() {
   const todo = readTodo(todoFile);
   const agents = delegations.list();
   const open = [...todo.items.filter(i => !i.done), ...todo.carried];
-  board.prune(new Set(open.map(i => taskKey(i.t))), new Set(todo.later.map(i => taskKey(i.t))));
+  const since = dayShift(today, -6);
+  board.prune(new Set(open.map(i => taskKey(i.t))), new Set(todo.later.map(i => taskKey(i.t))), since);
   const agentView = d => d && { id: d.id, statut: d.statut, etat: AGENT_ST[d.statut] ?? d.statut, enCours: d.enCours, resume: d.resume ?? null, question: d.question ?? null, activite: d.activite ?? null };
   const task = (i, extra = {}) => ({ t: i.t, s: i.s || '', p: i.p || '', from: i.from ?? null, ...extra });
   const aFaire = [], enCours = [];
@@ -1327,7 +1329,9 @@ function boardView() {
     if (open.some(i => agentFor(i.t, agents) === d)) continue;
     enCours.push({ t: d.tache, s: projTitle(d.projet), p: '', from: null, agent: agentView(d), agentOnly: true });
   }
-  const done = recentDone(todoFile, 7, today).map(i => task(i, { date: i.date }));
+  // a task carried for weeks and ticked today shows today, on top
+  const done = recentDone(todoFile, 60, today).map(i => task(i, { date: board.doneDay(i.t) ?? i.date }))
+    .filter(i => i.date >= since).sort((a, b) => b.date.localeCompare(a.date));
   const r = review.status();
   const sameDay = iso => !!iso && localToday(new Date(iso)) === today;
   const weekAgo = Date.now() - 7 * 864e5;
@@ -1352,16 +1356,16 @@ function moveTask(t, to) {
   const todo = readTodo(todoFile);
   const k = taskKey(t);
   const inLater = todo.later.some(i => taskKey(i.t) === k);
-  const isDone = recentDone(todoFile, 7).some(i => taskKey(i.t) === k) && ![...todo.items.filter(i => !i.done), ...todo.carried].some(i => taskKey(i.t) === k);
+  const isDone = recentDone(todoFile, 60).some(i => taskKey(i.t) === k) && ![...todo.items.filter(i => !i.done), ...todo.carried].some(i => taskKey(i.t) === k);
   const isOpen = !isDone && !inLater && [...todo.items, ...todo.carried].some(i => taskKey(i.t) === k);
   if (to === 'done') {
     closeAgentOf(t);
     board.setDoing(t, false); board.unsnooze(t);
-    if (isOpen || inLater) setDone(todoFile, t, true);
+    if (isOpen || inLater) { setDone(todoFile, t, true); board.markDone(t, localToday()); }
     return;
   }
   if (inLater) { wakeTasks(todoFile, [t]); board.unsnooze(t); }
-  if (isDone) setDone(todoFile, t, false);
+  if (isDone) { setDone(todoFile, t, false); board.markDone(t, null); }
   if (to === 'todo') closeAgentOf(t);
   board.setDoing(t, to === 'doing');
 }

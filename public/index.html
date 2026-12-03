@@ -338,6 +338,101 @@ button.cx-chip:hover { border-color: var(--ink-3); }
 .kpi b { display: block; font: 600 26px/1.2 var(--display); letter-spacing: -.015em; color: var(--ink); font-variant-numeric: tabular-nums; }
 .kpi b.enc { color: var(--accent); } .kpi b.att { color: var(--c-pipe); }
 .kpi span { display: block; font-size: 12px; color: var(--ink-3); }
+/* ---------- home board: À faire / En cours / Fait, one card per project ---------- */
+.logo svg.peak { width: 28px; height: 22px; stroke: none; }
+.bd-wrap { margin-top: 22px; }
+.bd-head { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding: 0 4px; }
+.bd-head p#today { margin: 0 0 4px; color: var(--ink-3); font-size: 13px; }
+.bd-head h1 { margin: 0; font: 600 34px/1.1 var(--display); letter-spacing: -.015em; color: var(--ink); }
+.bd-head .sp { flex: 1; }
+.bd-rev { margin: 0 0 6px; color: var(--ink-3); font-size: 13px; }
+.bd-rev.err { color: var(--crit); }
+.bd { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; margin-top: 14px; }
+.bd-col { background: var(--sunken); border: 1px solid var(--line-soft); border-radius: 10px; padding: 12px; min-width: 0; min-height: 160px; transition: background .15s; }
+.bd-col.over { background: var(--accent-soft); border-color: var(--accent); }
+.bd-col-h { display: flex; align-items: baseline; gap: 8px; margin: 2px 4px 10px; }
+.bd-col-h h2 { margin: 0; font: 600 18px/1.2 var(--display); letter-spacing: -.01em; color: var(--ink); }
+.bd-col-h .n { font-weight: 600; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.bd-col-h .sp { flex: 1; }
+.bd-all { border: 0; background: none; padding: 2px 0; color: var(--accent); font: 500 12.5px/1.2 var(--font); cursor: pointer; }
+.bd-cards { display: grid; gap: 8px; min-height: 30px; }
+.bd-empty { font-size: 13px; color: var(--ink-3); padding: 4px; }
+.bd-card { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--pc, var(--line)); border-radius: 8px; min-width: 0; }
+.bd-card.dragging, .bd-it.dragging { opacity: .45; }
+.bd-ch { display: flex; align-items: baseline; gap: 8px; padding: 10px 12px 6px; cursor: grab; }
+.bd-ch h3 { margin: 0; font: 600 16px/1.25 var(--display); letter-spacing: -.01em; color: var(--pc); min-width: 0; overflow-wrap: anywhere; }
+.bd-ch .cn { font-size: 12px; color: var(--ink-3); font-weight: 600; }
+.bd-its { list-style: none; margin: 0; padding: 0 0 4px; }
+.bd-it { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 9px; padding: 8px 12px; border-top: 1px solid var(--line-soft); cursor: grab; }
+.bd-it:first-child { border-top: 0; padding-top: 4px; }
+.bd-it .body { min-width: 0; display: grid; gap: 5px; }
+.bd-it .tl { display: flex; gap: 8px; align-items: flex-start; }
+.bd-it .tl .t { font-size: 14px; line-height: 1.4; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bd-card.done .tl .t { color: var(--ink-2); }
+.bd-box { width: 16px; height: 16px; margin-top: 2px; border: 1.5px solid var(--line); border-radius: 4px; background: var(--surface); padding: 0; display: grid; place-items: center; cursor: pointer; color: transparent; }
+.bd-box:hover { border-color: var(--good); }
+.bd-box.on { background: color-mix(in srgb, var(--good) 14%, var(--surface)); border-color: transparent; color: var(--good); }
+.bd-box svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 2.4; }
+.bd-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--ink-3); }
+.bd-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 5px; border: 1px solid var(--line); color: var(--ink-2); font-weight: 500; font-size: 12px; white-space: nowrap; }
+.bd-tag.due { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.bd-who { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--ink); }
+.bd-who i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.bd-who.ag i { background: var(--c-pipe); }
+.bd-who.ag.live i { animation: bdPulse 1.6s ease-in-out infinite; }
+@keyframes bdPulse { 50% { opacity: .25; } }
+.bd-ag { font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.bd-ag.q { color: var(--warn); font-weight: 500; }
+.bd-acts { display: flex; gap: 12px; flex-wrap: wrap; }
+.bd-ia { border: 0; background: none; padding: 1px 0; font: 500 12.5px/1.3 var(--font); color: var(--ink-2); cursor: pointer; }
+.bd-ia:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.bd-ibs { display: flex; gap: 2px; flex: none; margin-top: -3px; }
+.bd-ib { width: 28px; height: 28px; border: 0; border-radius: 6px; background: none; padding: 0; display: grid; place-items: center; color: var(--ink-3); cursor: pointer; }
+.bd-ib svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.bd-ib:hover { background: var(--sunken); color: var(--ink); }
+.bd-ib.go { color: var(--accent); }
+.bd-ib.go:hover { background: var(--accent-soft); }
+.bd-snz { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 2px; }
+.bd-snz[hidden] { display: none; }
+.bd-snz input { font: 400 12px/1.2 var(--font); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; color: var(--ink); background: var(--surface); }
+.bd-proof { font-size: 12px; color: var(--good); }
+.bd-add { display: flex; margin-top: 8px; }
+.bd-add input { flex: 1; min-width: 0; border: 1px dashed var(--line); background: transparent; border-radius: 7px; padding: 8px 10px; font: 400 13.5px/1.3 var(--font); color: var(--ink); }
+.bd-add input:focus { border-style: solid; background: var(--surface); outline: none; border-color: var(--accent); }
+.bd-later { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
+.bd-later summary { cursor: pointer; font-size: 13px; font-weight: 500; color: var(--ink-2); list-style: none; padding: 4px; }
+.bd-later summary::-webkit-details-marker { display: none; }
+.bd-later summary::before { content: "+ "; }
+.bd-later[open] summary::before { content: "− "; }
+.bd-later ul { list-style: none; padding: 0; margin: 4px 0 0 4px; display: grid; gap: 5px; font-size: 13px; max-height: 360px; overflow: auto; }
+.bd-later li { display: flex; gap: 8px; align-items: baseline; cursor: grab; }
+.bd-later li .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.bd-later li .when { color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+.bd-lnk { background: none; border: 0; padding: 0; color: var(--accent); font: 500 12.5px/1.3 var(--font); cursor: pointer; white-space: nowrap; }
+#propositions:not(:empty) { margin-top: 22px; }
+.bd-log { margin-top: 22px; padding: 14px 18px; }
+.bd-log summary { cursor: pointer; list-style: none; display: flex; gap: 10px; align-items: baseline; }
+.bd-log summary::-webkit-details-marker { display: none; }
+.bd-log summary h2 { margin: 0; font: 600 15px/1.2 var(--font); color: var(--ink); }
+.bd-log summary .sp { flex: 1; }
+.bd-log summary .tog { color: var(--accent); font-size: 12.5px; font-weight: 500; }
+.bd-log summary .tog::after { content: "Afficher"; }
+.bd-log[open] summary .tog::after { content: "Masquer"; }
+.bd-log-tools { display: flex; gap: 8px; margin-top: 12px; }
+.bd-log ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.bd-log li { display: grid; grid-template-columns: 92px 18px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 9px 0; border-top: 1px solid var(--line-soft); font-size: 13.5px; }
+.bd-log time { color: var(--ink-3); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.bd-log .ic { width: 18px; height: 18px; border-radius: 5px; display: grid; place-items: center; margin-top: 1px; background: color-mix(in srgb, var(--good) 14%, var(--surface)); color: var(--good); }
+.bd-log .ic.q { background: color-mix(in srgb, var(--warn) 16%, var(--surface)); color: var(--warn); }
+.bd-log .ic svg { width: 12px; height: 12px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+.bd-log .why { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 1px; overflow-wrap: anywhere; }
+.bd-ask { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--warn) 10%, var(--surface)); display: grid; gap: 6px; font-size: 13.5px; }
+.bd-ask-q { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.bd-ask ul { margin: 0; }
+.bd-ask li { grid-template-columns: minmax(0, 1fr); border-top: 0; padding: 2px 0; }
+@media (max-width: 1000px) { .bd { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 700px) { .bd-log li { grid-template-columns: 18px minmax(0, 1fr); } .bd-log time { display: none; } .bd-log li > :last-child { grid-column: 2; } }
+@media (prefers-reduced-motion: reduce) { .bd-who.ag.live i { animation: none; } }
 .today-grid { display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start; margin-top: 24px; }
 .tasks { flex: 999 1 600px; min-width: 0; }
 .glance { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
@@ -1327,6 +1422,7 @@ a.pf-card.res-cours p { color: var(--accent); }
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M12 8v8M8.5 10l3.5-2 3.5 2"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/></symbol>
     <symbol id="i-screen" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="12" rx="2"/><path d="M8.5 20.5h7M12 17v3.5"/></symbol>
     <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/></symbol>
@@ -1347,7 +1443,7 @@ a.pf-card.res-cours p { color: var(--accent); }
 
 <div class="top" id="top">
   <header class="bar">
-    <a class="logo" href="#" aria-label="AlpesOS, aujourd'hui"><svg><use href="#i-logo"/></svg><span>Alpes<span>OS</span></span></a>
+    <a class="logo" href="#" aria-label="AlpesOS, aujourd'hui"><svg class="peak" viewBox="0 0 28 22" aria-hidden="true"><path d="M1 21L12 2.5l5.5 9 3-4L27 21z" fill="var(--ink)"/><path d="M12 2.5l5.5 9-3 4-3.3-7z" fill="var(--accent)"/></svg><span>Alpes<span>OS</span></span></a>
     <nav class="nav" id="nav" aria-label="Sections">
       <a href="#" data-tab="today">Aujourd'hui</a>
       <a href="#projets" data-tab="projets">Projets</a>
@@ -1373,34 +1469,36 @@ a.pf-card.res-cours p { color: var(--accent); }
     <div class="fb-kpis" id="finw"><span class="lbl">Chargement…</span></div>
     <a class="more" href="#finances">Voir la projection →</a>
   </section>
-  <div class="today-grid">
-    <section class="tasks" aria-labelledby="h-today">
-      <div class="t-head">
-        <div><p id="today"></p><h1 id="h-today">Aujourd'hui</h1></div>
-        <button class="btn" id="brief-run" title="Composer la journée sans passer par les questions">Sans questions</button>
-        <button class="btn" id="su-run">Faire le point</button>
+  <section class="bd-wrap" aria-labelledby="h-today">
+    <div class="bd-head">
+      <div><p id="today"></p><h1 id="h-today">Aujourd'hui</h1></div>
+      <span class="sp"></span>
+      <p class="bd-rev" id="bd-rev"></p>
+    </div>
+    <div class="bd" id="board">
+      <div class="bd-col" data-col="todo">
+        <div class="bd-col-h"><h2>À faire</h2><span class="n" data-count></span></div>
+        <div class="bd-cards"></div>
+        <label class="bd-add"><span class="sr">Nouvelle tâche</span><input id="newtodo" placeholder="Ajouter une tâche · Projet — tâche, !! pour urgent" autocomplete="off"></label>
+        <details class="bd-later" id="bd-later"><summary></summary><ul></ul></details>
       </div>
-      <div id="propositions"></div>
-      <div id="tasks-list">
-        <div class="todo" id="todo"></div>
-        <label class="add"><svg><use href="#i-plus"/></svg><span class="sr">Nouvelle tâche</span><input id="newtodo" placeholder="Ajouter une tâche · Entrée pour valider, !! pour urgent" autocomplete="off"></label>
-        <div class="todo folds" id="todo-more"></div>
+      <div class="bd-col" data-col="doing">
+        <div class="bd-col-h"><h2>En cours</h2><span class="n" data-count></span></div>
+        <div class="bd-cards"></div>
       </div>
-    </section>
-    <aside class="glance" aria-label="En un coup d'œil">
-      <section class="pane gl" id="w-projects" aria-labelledby="h-pj">
-        <div class="gl-head"><svg><use href="#i-flow"/></svg><h2 id="h-pj">Projets en cours</h2><span class="meta" id="pj-meta"></span></div>
-        <div class="projects" id="projects"></div>
-      </section>
-      <section class="pane gl" id="w-agents" aria-labelledby="h-ag">
-        <div class="gl-head"><svg><use href="#i-agent"/></svg><h2 id="h-ag">Agents</h2><span class="sp"></span><span class="meta" id="dg-meta"></span></div>
-        <div id="rv-agent"></div>
-        <div id="agents"><span class="lbl">Chargement…</span></div>
-        <form class="dg-new" id="dg-new"><label class="sr" for="dg-task">Tâche pour un nouvel agent</label><input id="dg-task" placeholder="Confier une tâche à un agent…" autocomplete="off"><button class="btn acc" type="submit">Lancer</button></form>
-      </section>
-      <a class="pane gl li-card" id="li-card" href="#linkedin"><svg><use href="#i-post"/></svg><span class="li-txt"><b>LinkedIn</b><span id="liw">Chargement…</span></span><span class="more">Ouvrir →</span></a>
-    </aside>
-  </div>
+      <div class="bd-col" data-col="done">
+        <div class="bd-col-h"><h2>Fait</h2><span class="n" data-count></span></div>
+        <div class="bd-cards"></div>
+      </div>
+    </div>
+  </section>
+  <div id="propositions"></div>
+  <details class="pane bd-log" id="bd-log">
+    <summary><h2>Mis à jour tout seul</h2><span class="sp"></span><span class="tog"></span></summary>
+    <div class="bd-log-tools"><button class="btn sm" id="bd-rv-run">Relancer la revue</button><button class="btn sm" id="su-run">Faire le point</button><button class="btn sm" id="brief-run" title="Composer la journée sans passer par les questions">Sans questions</button></div>
+    <div id="bd-ask"></div>
+    <ul id="bd-journal"></ul>
+  </details>
 </main>
 
 <main class="view page" data-view="projets" id="pjview" hidden>
@@ -1568,7 +1666,6 @@ const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(
 
 /* ---------- todo (brain/journal/todo.md in the second brain) ---------- */
 let todo = { items: [], carried: [], later: [], max: 5 };
-let laterOpen = false, doneOpen = false;
 async function loadTodo() { todo = await api('/api/todo'); renderTodo(); }
 async function saveTodo() {
   todo = await api('/api/todo', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items: todo.items, later: todo.later }) });
@@ -1578,101 +1675,152 @@ async function saveTodo() {
 // what the assistant receives when a task is handed to it from the todo
 const todoBrief = t => `Prends en charge cette tâche de ma todo : « ${t.s ? `${t.s} — ${t.t}` : t.t} »${t.from ? ` (reportée du ${t.from})` : ''}.
 Cherche le contexte dans le second brain (projet, client, décisions, échéances), puis avance dessus : fais ce que tu peux faire avec tes outils et dis-moi ce qu'il reste à faire de mon côté.`;
-// The open tasks in order: the first three are what to do now, the rest comes next.
-// Done ones and "Plus tard" stay folded under the add field.
-function renderTodo() {
-  rvOrder();
-  const why = (t, carried) => [esc(t.s), esc(rvWhy(t)), t.p === 'h' ? '<b>urgent</b>' : t.p === 'm' ? '<b>important</b>' : '', carried ? `reporté du ${esc(t.from)}` : ''].filter(Boolean).join(' · ');
-  const acts = (list, i, t) => `<div class="acts"><button class="ib dgb${dgActive(t) ? ' on' : ''}" data-list="${list}" data-i="${i}" title="${dgActive(t) ? 'Un agent travaille déjà sur cette tâche' : 'Déléguer à un agent'}" aria-label="Déléguer à un agent"><svg><use href="#i-agent"/></svg></button><button class="ib ai" data-list="${list}" data-i="${i}" title="Confier à l'assistant" aria-label="Confier à l'assistant"><svg><use href="#i-spark"/></svg></button><button class="ib fo" data-list="${list}" data-i="${i}" title="Mode focus" aria-label="Mode focus"><svg><use href="#i-target"/></svg></button>${list === 'carried' ? '' : `<button class="ib del" data-i="${i}"${list === 'later' ? ' data-later="1"' : ''} title="Supprimer" aria-label="Supprimer">×</button>`}</div>`;
-  const row = (t, i, list, rank) => {
-    const carried = list === 'carried', id = `td${carried ? 'c' : ''}${i}`, w = why(t, carried);
-    const box = list === 'later' ? '' : `<input type="checkbox" id="${id}" data-i="${i}" data-c="${carried ? 1 : 0}" ${t.done ? 'checked' : ''}><label class="box" for="${id}" title="${t.done ? 'Rouvrir la tâche' : 'Marquer comme faite'}"><svg><use href="#i-check"/></svg></label>`;
-    return `<div class="it${carried ? ' carried' : ''}${t.done ? ' done' : ''}" draggable="true" data-list="${list}" data-i="${i}"><span class="rk" aria-hidden="true">${rank ?? ''}</span>${box}<div class="tx"><span class="tt">${esc(t.t)}</span>${w ? `<small>${w}</small>` : ''}</div>${acts(list, i, t)}</div>`;
-  };
-  const open = [...todo.items.map((t, i) => [t, i, 'items']).filter(([t]) => !t.done), ...todo.carried.map((t, i) => [t, i, 'carried'])];
-  const done = todo.items.map((t, i) => [t, i]).filter(([t]) => t.done);
-  const now = open.slice(0, 3), next = open.slice(3);
-  $('#todo').innerHTML = (open.length ? `<h2 class="grp now">À faire maintenant <i>${now.length}</i></h2>${now.map(([t, i, l], k) => row(t, i, l, k + 1)).join('')}` : '<p class="lbl empty">Rien d\'ouvert pour aujourd\'hui.</p>')
-    + (next.length ? `<h2 class="grp">Ensuite <i>${next.length}</i></h2>${next.map(([t, i, l], k) => row(t, i, l, k + 4)).join('')}` : '');
-  $('#todo-more').innerHTML = (done.length ? `<button class="fold${doneOpen ? ' open' : ''}" data-fold="done" aria-expanded="${doneOpen}">Faites aujourd'hui · ${done.length}</button>${doneOpen ? done.map(([t, i]) => row(t, i, 'items')).join('') : ''}` : '')
-    + (todo.later.length ? `<button class="fold later-head${laterOpen ? ' open' : ''}" data-list="later" data-i="0" aria-expanded="${laterOpen}">Plus tard · ${todo.later.length}</button>${laterOpen ? todo.later.map((t, i) => row(t, i, 'later')).join('') : ''}` : '');
+
+/* ---------- home board: À faire / En cours / Fait, one card per project ---------- */
+// The server composes the columns (lib/board.js): open tasks, tasks moved to "En cours"
+// or handed to an agent, what was ticked this week. At most BD_MAX cards per column,
+// the rest behind "Afficher tout".
+const BD_MAX = 5;
+const BD_COLORS = ['--d-knowledge', '--d-projects', '--d-finance', '--d-stack', '--d-inbox', '--d-journal', '--d-skills', '--d-root'];
+let bd = null, bdAll = {}, bdTimer = null, bdOpenSnz = null;
+const bdColor = i => `var(${BD_COLORS[i % BD_COLORS.length]})`;
+const bdDay = iso => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' });
+const bdWhen = u => u === 'unjour' ? 'un jour' : u ? new Date(`${u}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'numeric' }) : '';
+async function loadBoard() {
+  let r; try { r = await api('/api/board'); } catch (e) { return; }
+  if (r.error) return;
+  bd = r; renderBoard();
 }
-// drag & drop across today, carried and "Plus tard"; the server re-applies the cap
-const tasksEl = $('#tasks-list');
-let dragSrc = null;
-const clearDrop = () => tasksEl.querySelectorAll('.drop-before,.drop-after').forEach(n => n.classList.remove('drop-before', 'drop-after'));
-tasksEl.addEventListener('dragstart', e => {
-  const it = e.target.closest('[draggable="true"]');
-  if (!it) return;
-  dragSrc = { list: it.dataset.list, i: +it.dataset.i };
-  it.classList.add('dragging');
+// any change to the todo, the agents or the review redraws the board from the server
+function renderTodo() { clearTimeout(bdTimer); bdTimer = setTimeout(loadBoard, 150); }
+async function bdPost(p, body) {
+  const r = await api('/api/board/' + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(e => ({ error: e.message }));
+  if (r.error) { toast(r.error, true); return null; }
+  bd = r; renderBoard(); loadDelegations();
+  return r;
+}
+function bdTask(t, col) {
+  const a = t.agent;
+  const who = col === 'doing' ? (a ? `<span class="bd-who ag${a.enCours ? ' live' : ''}"><i></i>Agent · ${esc(a.etat)}</span>` : '<span class="bd-who"><i></i>Moi</span>') : '';
+  const meta = [who, t.from && col !== 'done' ? `<span>reportée du ${esc(bdDay(t.from))}</span>` : '', col === 'done' && t.date ? `<span>${esc(bdDay(t.date))}</span>` : '',
+    t.p === 'h' && col !== 'done' ? '<span class="bd-tag due">urgent</span>' : ''].filter(Boolean).join('');
+  const box = col === 'done' ? `<button class="bd-box on" data-act="reopen" aria-label="Rouvrir" title="Rouvrir"><svg><use href="#i-check"/></svg></button>`
+    : `<button class="bd-box" data-act="check" aria-label="Marquer comme faite" title="Marquer comme faite"><svg><use href="#i-check"/></svg></button>`;
+  const icons = col === 'todo' ? `<span class="bd-ibs"><button class="bd-ib go" data-act="launch" aria-label="Lancer un agent" title="Lancer un agent"><svg><use href="#i-agent"/></svg></button><button class="bd-ib" data-act="snooze" aria-label="Reporter" title="Reporter"><svg><use href="#i-clock"/></svg></button></span>` : '';
+  const agTxt = col === 'doing' && a ? (a.statut === 'bloque' && a.question ? `<div class="bd-ag q">${esc(a.question.slice(0, 220))}</div>` : a.enCours && a.activite ? `<div class="bd-ag">${esc(a.activite.slice(0, 160))}</div>` : a.resume ? `<div class="bd-ag">${esc(a.resume.slice(0, 220))}</div>` : '') : '';
+  const acts = col === 'doing' && a ? `<div class="bd-acts">${a.enCours ? '<button class="bd-ia" data-act="open">Suivre</button><button class="bd-ia" data-act="stop">Arrêter</button>' : `<button class="bd-ia" data-act="open">${a.statut === 'bloque' ? 'Répondre' : a.statut === 'pret' ? 'Ouvrir' : 'Reprendre'}</button>`}</div>` : '';
+  const snz = col === 'todo' ? `<div class="bd-snz"${bdOpenSnz === t.t ? '' : ' hidden'}><button class="btn sm" data-when="demain">Demain</button><button class="btn sm" data-when="semaine" title="Le jour le plus libre de la semaine prochaine dans ton agenda">Semaine pro</button><button class="btn sm" data-when="unjour" title="La revue horaire la remontera quand ce sera utile">Un jour</button><input type="date" aria-label="Choisir une date" data-date></div>` : '';
+  return `<li class="bd-it" draggable="true" data-t="${esc(t.t)}"${a ? ` data-agent="${esc(a.id)}"` : ''}>${box}
+    <div class="body"><div class="tl"><span class="t">${esc(t.t)}</span>${icons}</div>${meta ? `<div class="bd-meta">${meta}</div>` : ''}${agTxt}${acts}${snz}</div></li>`;
+}
+function renderBoard() {
+  if (!bd) return;
+  const r = bd.review;
+  const rev = $('#bd-rev');
+  rev.classList.toggle('err', !!r.error);
+  rev.textContent = r.running ? 'Revue horaire en cours…' : r.error ? 'La dernière revue horaire a échoué' : r.at ? `Revue horaire passée ${rvToday(r.at) ? 'à ' + rvHM(r.at) : 'le ' + new Date(r.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' + rvHM(r.at)}` : 'Revue horaire pas encore passée';
+  if (r.error) rev.title = r.error;
+  for (const k of ['todo', 'doing', 'done']) {
+    const col = document.querySelector(`.bd-col[data-col="${k}"]`), cards = bd.cols[k];
+    const shown = bdAll[k] ? cards : cards.slice(0, BD_MAX);
+    col.querySelector('.bd-cards').innerHTML = shown.length ? shown.map(c => `<article class="bd-card${k === 'done' ? ' done' : ''}" style="--pc:${bdColor(c.color)}">
+        <header class="bd-ch" draggable="true" data-proj="${esc(c.proj)}" title="Glisser pour déplacer tout le projet"><h3>${esc(c.proj)}</h3><span class="cn">${c.tasks.length > 1 ? c.tasks.length : ''}</span></header>
+        <ul class="bd-its">${c.tasks.map(t => bdTask(t, k)).join('')}</ul></article>`).join('')
+      : `<p class="bd-empty">${k === 'todo' ? 'Rien à faire aujourd\'hui.' : k === 'doing' ? 'Rien en cours.' : 'Rien de coché cette semaine.'}</p>`;
+    col.querySelector('[data-count]').textContent = cards.reduce((n, c) => n + c.tasks.length, 0) || '';
+    const h = col.querySelector('.bd-col-h');
+    h.querySelectorAll('.sp, .bd-all').forEach(x => x.remove());
+    if (cards.length > BD_MAX) h.insertAdjacentHTML('beforeend', `<span class="sp"></span><button class="bd-all" data-all="${k}">${bdAll[k] ? 'Masquer' : 'Afficher tout'}</button>`);
+  }
+  const later = $('#bd-later');
+  later.querySelector('summary').textContent = `Reportées et plus tard · ${bd.later.length}`;
+  later.hidden = !bd.later.length;
+  later.querySelector('ul').innerHTML = bd.later.map(t => `<li draggable="true" data-t="${esc(t.t)}" data-later="1"><span class="t">${esc(t.t)}${t.s ? ` <small class="when">· ${esc(t.s)}</small>` : ''}</span>${t.until ? `<span class="when">${esc(bdWhen(t.until))}</span>` : ''}<button class="bd-lnk" data-wake>Remonter</button></li>`).join('');
+  bdJournal();
+}
+function bdJournal() {
+  const ask = bd.aConfirmer ?? [], log = bd.journal ?? [];
+  const hm = iso => { const d = new Date(iso); return `${rvToday(iso) ? '' : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' }) + ' '}${rvHM(iso)}`; };
+  const LAB = { faite: 'classée dans Fait', depassee: 'retirée, sans objet', revenue: 'revenue dans À faire', remontee: 'remontée dans À faire' };
+  $('#bd-ask').innerHTML = ask.length ? `<div class="bd-ask"><div class="bd-ask-q"><b>${ask.length > 1 ? `Ces ${ask.length} tâches semblent faites ou dépassées` : 'Cette tâche semble faite ou dépassée'}</b><button class="btn sm acc" data-rv="confirmer">Oui</button></div>
+    <ul>${ask.map(x => `<li><span>${esc(x.t)}<span class="why">${esc(x.preuve)}</span></span></li>`).join('')}</ul></div>` : '';
+  $('#bd-journal').innerHTML = log.map(e => `<li><time>${esc(hm(e.at))}</time><span class="ic"><svg><use href="#i-check"/></svg></span>
+    <span>${esc(e.t)} : ${esc(LAB[e.quoi] ?? e.quoi)}<span class="why">${esc(e.why ?? '')}</span></span>
+    <span>${e.rouvrir ? `<button class="bd-lnk" data-rv="rouvrir" data-t="${esc(e.t)}">Annuler</button>` : ''}</span></li>`).join('')
+    || '<li><span></span><span></span><span class="why">Rien n\'a bougé tout seul cette semaine.</span></li>';
+  if (ask.length) $('#bd-log').open = true;
+}
+const boardEl = $('#board');
+boardEl.addEventListener('click', async e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.all) { bdAll[b.dataset.all] = !bdAll[b.dataset.all]; renderBoard(); return; }
+  if (b.dataset.wake !== undefined) { const li = b.closest('li'); bdPost('wake', { t: li.dataset.t }); return; }
+  const it = b.closest('.bd-it'); if (!it) return;
+  const t = it.dataset.t, task = Object.values(bd.cols).flat().flatMap(c => c.tasks.map(x => ({ ...x, s: x.s || '' }))).find(x => x.t === t);
+  if (demoOn) { toast('Mode démo : rien n\'est enregistré'); return; }
+  const act = b.dataset.act;
+  if (act === 'check') { if (await bdPost('move', { t, to: 'done' })) toast(it.dataset.agent ? 'Faite, agent arrêté' : 'Faite'); }
+  else if (act === 'reopen') bdPost('move', { t, to: 'todo' });
+  else if (act === 'launch') { if (task) { await dgDelegate(task); loadBoard(); } }
+  else if (act === 'snooze') { bdOpenSnz = bdOpenSnz === t ? null : t; renderBoard(); }
+  else if (b.dataset.when) { bdOpenSnz = null; const r = await bdPost('snooze', { t, quand: b.dataset.when }); if (r) toast(r.until ? `Reportée au ${r.quand}` : 'Reportée. La revue horaire la remontera quand ce sera utile'); }
+  else if (act === 'open') dgOpen(it.dataset.agent, true);
+  else if (act === 'stop') dgAct(it.dataset.agent, 'stop');
+});
+boardEl.addEventListener('change', async e => {
+  if (!e.target.matches('[data-date]') || !e.target.value) return;
+  bdOpenSnz = null;
+  const r = await bdPost('snooze', { t: e.target.closest('.bd-it').dataset.t, quand: e.target.value });
+  if (r) toast(`Reportée au ${r.quand}`);
+});
+// a task, or a whole card by its title, dragged to another column
+let bdDrag = null;
+boardEl.addEventListener('dragstart', e => {
+  const h = e.target.closest?.('.bd-ch'), it = !h && e.target.closest?.('.bd-it, .bd-later li');
+  if (!h && !it) return;
+  const from = (h ?? it).closest('.bd-col').dataset.col;
+  bdDrag = h ? { tasks: [...h.closest('.bd-card').querySelectorAll('.bd-it')].map(x => x.dataset.t), from } : { tasks: [it.dataset.t], from };
+  (h ? h.closest('.bd-card') : it).classList.add('dragging');
   e.dataTransfer.effectAllowed = 'move';
   e.dataTransfer.setData('text/plain', '');
 });
-tasksEl.addEventListener('dragend', e => { e.target.classList?.remove('dragging'); clearDrop(); dragSrc = null; });
-tasksEl.addEventListener('dragover', e => {
-  const tg = dragSrc && e.target.closest('.it, .later-head');
-  if (!tg) return;
+boardEl.addEventListener('dragend', () => { boardEl.querySelectorAll('.dragging, .over').forEach(x => x.classList.remove('dragging', 'over')); bdDrag = null; });
+boardEl.addEventListener('dragover', e => { const c = bdDrag && e.target.closest('.bd-col'); if (!c) return; e.preventDefault(); boardEl.querySelectorAll('.bd-col.over').forEach(x => x !== c && x.classList.remove('over')); c.classList.add('over'); });
+boardEl.addEventListener('drop', async e => {
+  const c = bdDrag && e.target.closest('.bd-col');
+  if (!c) return;
   e.preventDefault();
-  clearDrop();
-  const r = tg.getBoundingClientRect();
-  tg.classList.add(tg.classList.contains('later-head') || e.clientY < r.top + r.height / 2 ? 'drop-before' : 'drop-after');
+  const d = bdDrag; bdDrag = null; c.classList.remove('over');
+  if (d.from === c.dataset.col && !e.target.closest('.bd-later')) return;
+  if (demoOn) { toast('Mode démo : rien n\'est enregistré'); return; }
+  const [t, ...tasks] = d.tasks;
+  const r = await bdPost('move', { t, tasks, to: c.dataset.col });
+  if (r && c.dataset.col === 'done' && d.from === 'doing') toast('Faite. Un agent qui y travaillait est arrêté');
 });
-tasksEl.addEventListener('drop', async e => {
-  const tg = dragSrc && e.target.closest('.it, .later-head');
-  if (!tg) return;
-  e.preventDefault();
-  const src = dragSrc, after = tg.classList.contains('drop-after');
-  clearDrop();
-  rvHold();
-  let list = tg.dataset.list, at = +tg.dataset.i + (after ? 1 : 0);
-  if (list === 'carried') { list = 'items'; at = todo.items.length; }
-  if (src.list === 'carried' && tg.dataset.list === 'carried') return;
-  let t;
-  if (src.list === 'carried') {
-    t = todo.carried[src.i];
-    const moved = { t: t.t, s: t.s, p: t.p, done: false };
-    todo = await api('/api/todo/carried', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: t.from, t: t.t, st: '>' }) });
-    t = moved;
-  } else {
-    [t] = todo[src.list].splice(src.i, 1);
-    if (src.list === list && src.i < at) at--;
-  }
-  if (list === 'later') t.done = false;
-  todo[list].splice(at, 0, t);
-  saveTodo();
-});
-tasksEl.addEventListener('change', async e => {
-  if (e.target.type !== 'checkbox') return;
-  const i = +e.target.dataset.i;
-  if (e.target.dataset.c === '1') {
-    // close it in the day it came from, rather than copying it into today
-    const t = todo.carried[i];
-    todo = await api('/api/todo/carried', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ from: t.from, t: t.t, done: e.target.checked }) });
-    renderTodo();
-    return;
-  }
-  todo.items[i].done = e.target.checked;
-  saveTodo();
-});
-tasksEl.addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  if (b.dataset.fold === 'done') { doneOpen = !doneOpen; renderTodo(); return; }
-  if (b.classList.contains('later-head')) { laterOpen = !laterOpen; renderTodo(); return; }
-  const t = () => todo[b.dataset.list][+b.dataset.i];
-  if (b.classList.contains('ai')) { chatAsk(todoBrief(t())); return; }
-  if (b.classList.contains('dgb')) { dgDelegate(t()); return; }
-  if (b.classList.contains('fo')) { focusOpen(t()); return; }
-  if (b.classList.contains('del')) { todo[b.dataset.later ? 'later' : 'items'].splice(+b.dataset.i, 1); saveTodo(); }
-});
-$('#newtodo').addEventListener('keydown', e => {
+$('#newtodo').addEventListener('keydown', async e => {
   if (e.key !== 'Enter' || !e.target.value.trim()) return;
   let t = e.target.value.trim(), p = '';
   if (t.endsWith('!!')) { p = 'h'; t = t.slice(0, -2).trim(); } else if (t.endsWith('!')) { p = 'm'; t = t.slice(0, -1).trim(); }
-  const [text, s = ''] = t.split(' — ');
-  todo.items.push({ t: text, s, p, done: false }); e.target.value = ''; saveTodo();
+  // « Projet — tâche » files it under the project's card
+  const parts = t.split(' — ');
+  const [s, text] = parts.length > 1 ? [parts[0], parts.slice(1).join(' — ')] : ['', t];
+  e.target.value = '';
+  const r = await api('/api/todo/add', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: text, s, p }) }).catch(err => ({ error: err.message }));
+  if (r.error) { toast(r.error, true); return; }
+  todo = r;
+  if (todo.later?.some(x => rvKey(x.t) === rvKey(text))) toast(`Journée pleine (${todo.max} tâches) : ajoutée dans « Reportées et plus tard »`);
+  loadBoard();
 });
+$('#bd-log').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-rv]');
+  if (!b) return;
+  const r = await fetch(`/api/review/${b.dataset.rv}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: b.dataset.t }) }).then(x => x.json()).catch(err => ({ error: err.message }));
+  if (r.error) return toast(r.error, true);
+  review = { ...review, ...r }; loadBoard();
+  toast(b.dataset.rv === 'rouvrir' ? 'Tâche rouverte' : 'Tâches fermées');
+});
+$('#bd-rv-run').onclick = () => { rvRun(); bd && (bd.review.running = true) && renderBoard(); };
 $('#today').textContent = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }).replace(/^./, c => c.toUpperCase());
 
 /* ---------- hourly review: ranks today's tasks, suggests what is missing ---------- */
@@ -1738,13 +1886,14 @@ function rvRender() {
   for (const p of shown) { const k = p.project || ''; let g = groups.find(g => g.k === k); if (!g) groups.push(g = { k, list: [] }); g.list.push(p); }
   groups.sort((a, b) => !a.k - !b.k);
   const list = groups.map(g => `${g.k || groups.length > 1 ? `<h3 class="sg-h">${esc(g.k || 'Autres')}</h3>` : ''}${g.list.map(row).join('')}`).join('');
+  // the home board already says when the review ran: this block only holds its suggestions
+  if (!shown.length) { $('#propositions').innerHTML = ''; return; }
   const sum = r.summary?.length && (Array.isArray(r.summary) ? `<ul class="rv-sum">${r.summary.map(s => `<li>${esc(s)}</li>`).join('')}</ul>` : `<p class="rv-sum">${esc(r.summary)}</p>`);
   $('#propositions').innerHTML = `<section class="rv" aria-labelledby="h-rev">
     <div class="rv-head"><svg><use href="#i-agent"/></svg><h2 id="h-rev">${head}</h2>${r.auto && r.next && !r.running ? `<span>· prochaine ${rvWhen(r.next)}</span>` : ''}<span class="sp"></span>
       <button class="btn sm ghost" id="rv-run"${r.running ? ' disabled' : ''}>${r.running ? 'En cours…' : 'Relancer'}</button></div>
     ${rvToday(r.at) && sum ? sum : ''}
     ${failed ? `<p class="rv-err">La dernière revue a échoué : ${esc(String(r.error).slice(0, 160))}</p>` : ''}
-    ${rvReal(r)}
     ${shown.length ? `<div class="rv-list">${list}</div>` : ''}
   </section>`;
 }
@@ -1758,6 +1907,7 @@ function rvReal(r) {
     ${shut.length ? `<details class="rv-shut"><summary>Fermées par la revue</summary><ul>${shut.map(x => `<li>${esc(x.t)}<small>${lab(x)} · ${esc(x.preuve)} · <button class="lnk" data-rv="rouvrir" data-t="${esc(x.t)}">Rouvrir</button></small></li>`).join('')}</ul></details>` : ''}`;
 }
 function rvAgent() {
+  if (!$('#rv-agent')) { renderTodo(); return; }   // the home board shows the review's time itself
   const r = review ?? {};
   const failed = r.error && (!r.at || r.errorAt > r.at);
   const last = r.running ? 'en cours' : failed ? `échec à ${rvHM(r.errorAt)}` : r.at ? `dernière à ${rvHM(r.at)}${rvToday(r.at) ? '' : ' le ' + new Date(r.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` : 'pas encore passée';
@@ -1792,7 +1942,7 @@ async function rvDecide(id, act) {
   todo = r.todo;
   renderTodo(); rvRender();
   if (p?.type === 'finance' && act === 'accept') { loadFinance(); toast(r.finance ? 'Ajoutée aux finances : la projection est à jour' : 'Cette échéance était déjà dans les finances'); return; }
-  if (act === 'launch') { loadDelegations(); toast(`Agent lancé : ${title} · voir dans Agents`, false, () => $('#w-agents').scrollIntoView({ behavior: 'smooth', block: 'center' })); return; }
+  if (act === 'launch') { loadDelegations(); toast(`Agent lancé : ${title} · voir dans En cours`, false, () => $('#board').scrollIntoView({ behavior: 'smooth', block: 'start' })); return; }
   // a full day sends what is added to "Plus tard", as for a task typed by hand
   if (act === 'accept' && todo.later.some(t => rvKey(t.t) === rvKey(title))) toast(`Journée pleine (${todo.max} tâches) : ajoutée dans « Plus tard »`);
   else if (todo.bumped) toast(`Limite de ${todo.max} tâches : ${todo.bumped} passée${todo.bumped > 1 ? 's' : ''} dans « Plus tard »`);
@@ -1822,7 +1972,7 @@ $('#propositions').addEventListener('click', async e => {
 });
 $('#propositions').addEventListener('input', e => { const sg = e.target.closest('.sg'); if (sg) rvEdits[sg.dataset.id] = e.target.value; });
 $('#propositions').addEventListener('keydown', e => { const sg = e.target.closest('.sg'); if (sg && e.target.matches('input') && e.key === 'Enter') demoOn ? toast('Mode démo : rien n\'est enregistré') : rvDecide(sg.dataset.id, sg.querySelector('.acc').dataset.do); });
-$('#rv-agent').addEventListener('click', e => { if (e.target.closest('b')) $('#propositions').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+
 
 /* ---------- micro apps + runs ---------- */
 let cfg = { apps: [], mail: {} }, runs = [];
@@ -2260,7 +2410,7 @@ async function loadProjects() {
 }
 // home widget: active projects only, in the same order as the Projets view
 function renderProjects() {
-  if (pjvBusy($('#projects'))) return;
+  if (!$('#projects') || pjvBusy($('#projects'))) return;
   const actifs = projects.filter(p => p.stage === 'actif');
   if ($('#pj-meta')) $('#pj-meta').textContent = actifs.length || '';
   $('#projects').innerHTML = actifs.map(p => `
@@ -2454,8 +2604,7 @@ function pjvDnd(root) {
     root.querySelectorAll('.dragging').forEach(x => x.classList.remove('dragging'));
   };
 }
-$('#projects').dataset.drop = 'actif';
-pjvDnd($('#projects'));
+if ($('#projects')) { $('#projects').dataset.drop = 'actif'; pjvDnd($('#projects')); }
 pjvDnd(pjvBody);
 
 async function loadPjview() {
@@ -3555,7 +3704,7 @@ let dgItems = [], dgPoll = null, dgSeen = {};
 const dgActive = t => dgItems.some(d => d.source === t.t && d.statut !== 'clos');
 const dgPost = (p, body) => api('/api/delegations' + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
 async function dgDelegate(t) {
-  if (dgActive(t)) { $('#w-agents').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); toast('Un agent travaille déjà sur cette tâche'); return; }
+  if (dgActive(t)) { toast('Un agent travaille déjà sur cette tâche'); return; }
   const contexte = [t.s && `Rangée sous « ${t.s} » dans la todo`, t.p === 'h' ? 'priorité urgente' : t.p === 'm' ? 'priorité importante' : '', t.from && `reportée du ${t.from}`].filter(Boolean).join(', ');
   const r = await dgPost('', { tache: t.t, contexte, source: t.t, projet: t.s });
   if (r.error) { toast(r.error, true); return; }
@@ -3575,6 +3724,7 @@ async function loadDelegations() {
     dgSeen[d.id] = d.statut;
   }
   renderTodo();
+  if (!$('#agents')) return;   // the agents now live on the home board's cards
   const waiting = dgItems.filter(d => d.statut === 'bloque').length;
   const last = d => d.etapes?.at(-1)?.fin ?? d.etapes?.at(-1)?.debut ?? d.creeLe;
   $('#dg-meta').innerHTML = [running && `${running} en cours`, waiting && `${waiting} question${waiting > 1 ? 's' : ''}`,
@@ -3721,7 +3871,7 @@ async function dgReply() {
   dgOpen(id, true);
 }
 $('#v-reply-send').onclick = dgReply;
-$('#dg-new').onsubmit = async e => {
+if ($('#dg-new')) $('#dg-new').onsubmit = async e => {
   e.preventDefault();
   const input = $('#dg-task'), tache = input.value.trim();
   if (!tache) { input.focus(); return; }
@@ -3781,6 +3931,7 @@ function liStatusChips(p) {
 
 function renderLiWidget(error) {
   const el = $('#liw'), card = $('#li-card');
+  if (!el) return;
   if (error || !li) { el.textContent = error || 'Chargement…'; return; }
   const p = li.todayPost ?? li.next;
   card.href = p ? liHref(p) : '#linkedin';
