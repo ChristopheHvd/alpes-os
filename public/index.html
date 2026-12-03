@@ -2783,7 +2783,7 @@ function pfFinance() {
     <div class="fin-kpis">
       <div class="pane kpi"><small>Encaissé en ${f.year}</small><b>${EUR(f.cashed)}</b><span>${f.cashedN} paiement${f.cashedN > 1 ? 's' : ''}</span></div>
       <div class="pane kpi"><small>À encaisser en ${esc(f.month)}</small><b>${EUR(f.due)}</b><span>${finNextLabel(f)}</span></div>
-      <div class="pane kpi"><small>Projection ${esc(f.window)}</small><b>${EUR(f.sure + f.leads)}</b><span>${EUR(f.sure)} sûrs + ${EUR(f.leads)} de pistes</span></div>
+      <div class="pane kpi"><small>Prévu ${esc(f.window)}</small><b>${EUR(f.sure + f.leads)}</b><span>${finWindowLabel(f)}</span></div>
     </div>
     ${demoOn ? '' : finCheckBlock()}
     <div class="fin-row">
@@ -2792,7 +2792,7 @@ function pfFinance() {
           <div class="fin-legend"><span><i class="sw s-enc"></i>Encaissé</span><span><i class="sw s-att"></i>À encaisser</span><span><i class="sw s-pis"></i>Pistes comptées</span></div></div>
         <div id="fin-chart"></div>
         <p class="fin-hover" id="fin-hover"></p>
-        ${undated ? `<small class="fin-foot">${EUR(undated)} sans date d'encaissement, hors graphique et hors projection.</small>` : ''}
+        ${undated ? `<small class="fin-foot">${EUR(undated)} sans date d'encaissement : ni dans le graphique, ni dans les totaux. Donne-lui une date dans Échéances.</small>` : ''}
       </section>
       <section class="pane fin-leads" aria-labelledby="fin-h-leads">
         <h2 id="fin-h-leads">Pistes</h2>
@@ -2988,7 +2988,8 @@ function finSummary(rows) {
   const monthEnd = new Date(y, now.getMonth() + 1, 0).toLocaleDateString('sv-SE');
   const end = new Date(y, now.getMonth() + 4, 0).toLocaleDateString('sv-SE');
   const mon = k => new Date(y, now.getMonth() + k, 1).toLocaleDateString('fr-FR', { month: 'short' });
-  const inWindow = r => r.date && r.date <= end;
+  // the three months after this one, not this one: it is already in « À encaisser »
+  const inWindow = r => r.date && r.date > monthEnd && r.date <= end;
   const cashed = rows.filter(r => r.statut === 'encaisse' && r.date.startsWith(String(y)));
   const open = rows.filter(r => r.statut === 'a_encaisser');
   const due = open.filter(r => r.date && r.date <= monthEnd);
@@ -2999,18 +3000,21 @@ function finSummary(rows) {
     year: y, window: `${mon(1)}–${mon(3)}`, month: now.toLocaleDateString('fr-FR', { month: 'long' }), cashed: sum(cashed), cashedN: cashed.length,
     due: sum(due), dueN: due.length, later: sum(open.filter(r => r.date > monthEnd)), undated: sum(open.filter(r => !r.date)),
     late: sum(due.filter(r => r.late)), next, sure: sum(sure), leads: sum(leads),
+    byClient: Object.entries([...sure, ...leads].reduce((a, r) => ({ ...a, [r.client]: (a[r.client] ?? 0) + r.montant }), {})).sort((a, b) => b[1] - a[1]),
   };
 }
 const finNextLabel = (f, d = iso => new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' })) =>
-  [f.late ? `<em class="late">! ${EUR(f.late)} en retard</em>` : f.next ? `${esc(pfClientTitle(f.next.client))}, le ${d(f.next.date)}` : 'rien d\'autre ce mois-ci',
-    f.later + f.undated ? `puis ${EUR(f.later + f.undated)}${f.undated ? ` dont ${EUR(f.undated)} sans date` : ''}` : ''].filter(Boolean).join(' · ');
+  [f.late ? `<em class="late">! ${EUR(f.late)} en retard</em>` : f.next ? `prochain : ${esc(pfClientTitle(f.next.client))}, le ${d(f.next.date)}` : 'rien d\'autre ce mois-ci',
+    f.undated ? `<em class="late">${EUR(f.undated)} sans date</em>` : ''].filter(Boolean).join(' · ');
+// what the three months after this one should bring, client by client
+const finWindowLabel = f => f.byClient.length ? f.byClient.slice(0, 3).map(([c, m]) => `${esc(pfClientTitle(c))} ${EUR(m)}`).join(' · ') + (f.leads ? ` (dont ${EUR(f.leads)} de pistes)` : '') : 'rien de prévu';
 function renderFinWidget(error) {
   const el = $('#finw');
   if (error || !fin) { el.innerHTML = `<span class="lbl">${esc(error || 'Chargement…')}</span>`; return; }
   const f = finSummary(pfFinRows());
   el.innerHTML = `<div class="kpi"><small>Encaissé en ${f.year}</small><b class="enc">${EUR(f.cashed)}</b><span>${f.cashedN} paiement${f.cashedN > 1 ? 's' : ''}</span></div>
     <div class="kpi"><small>À encaisser en ${esc(f.month)}</small><b class="att">${EUR(f.due)}</b><span>${finNextLabel(f)}</span></div>
-    <div class="kpi"><small>Projection ${esc(f.window)}</small><b>${EUR(f.sure + f.leads)}</b><span>${EUR(f.sure)} sûrs + ${EUR(f.leads)} de pistes</span></div>`;
+    <div class="kpi"><small>Prévu ${esc(f.window)}</small><b>${EUR(f.sure + f.leads)}</b><span>${finWindowLabel(f)}</span></div>`;
 }
 function onFinHash() {
   if (location.hash !== '#finances') return;
