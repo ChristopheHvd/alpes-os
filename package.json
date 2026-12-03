@@ -1,6 +1,6 @@
 {
   "name": "alpes-os",
-  "version": "5.7.0",
+  "version": "5.8.0",
   "private": true,
   "description": "AlpesOS — local command centre (ARMS)",
   "type": "module",
@@ -8,7 +8,11 @@
   "scripts": {
     "start": "node server.js",
     "index": "node scripts/index-brain.js",
-    "pm2": "pm2 start server.js --name alpes-os && pm2 save"
+    "service:install": "node scripts/service.js install",
+    "service:uninstall": "node scripts/service.js uninstall",
+    "service:status": "node scripts/service.js status",
+    "restart": "node scripts/service.js restart",
+    "test": "node --test lib/*.test.js"
   },
   "dependencies": {
     "express": "^4.21.2",

@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AlpesOS</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<!-- installed as an app: Chrome › Installer la page en tant qu'application, or Safari › Fichier › Ajouter au Dock -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#faf8f4">
+<meta name="apple-mobile-web-app-title" content="AlpesOS">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&family=Instrument+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -1288,6 +1293,18 @@ a.pf-card.res-cours p { color: var(--accent); }
 .rg-rl .rg-cn.ask { flex-wrap: wrap; }
 .rg-rl .rg-none { margin: 6px 2px; font-size: 13px; color: var(--ink-3); }
 .rg-rl .rg-none code { font: 12.5px var(--mono); }
+.rg-rt .rg-cn b { font-family: var(--font); }
+.rg-rt .rg-cn .btn { flex: none; min-height: 34px; font-size: 13px; padding: 0 14px; border-radius: 7px; }
+.rg-days { display: flex; gap: 6px; flex-wrap: wrap; }
+.rg-days button { min-width: 44px; min-height: 34px; border: 1px solid var(--line); border-radius: 17px; background: var(--surface); color: var(--ink-2); font: 500 13px var(--font); cursor: pointer; }
+.rg-days button[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.rg-hours { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--ink-2); flex-wrap: wrap; }
+.rg-hours select { border: 1px solid var(--line); border-radius: 7px; background: var(--surface); color: var(--ink); font: 400 13px var(--font); padding: 0 10px; min-height: 34px; cursor: pointer; }
+.rg-plage { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 9px; background: var(--bg); border: 1px solid var(--line-soft); margin: 10px 0 4px; }
+.rg-etat { font-size: 13px; color: var(--ink-2); margin: 8px 2px 0; }
+.rg-etat b { font-weight: 600; }
+.rg-etat .on { color: var(--good); } .rg-etat .off { color: var(--warn); } .rg-etat .ko { color: var(--crit); }
+.rg-maj-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .rg-cnh { display: flex; justify-content: flex-end; font-size: 12px; margin-bottom: 2px; }
 @media (max-width: 860px) { .rg-list { max-width: none; } }
 
@@ -1549,7 +1566,7 @@ a.pf-card.res-cours p { color: var(--accent); }
 <main class="view page" data-view="reglages" hidden>
   <div class="rg-h">
     <h1 class="ptitle">Réglages</h1>
-    <div class="rg-tabs" id="rg-tabs" role="tablist" aria-label="Réglages"><button role="tab" data-t="prompts">Prompts</button><button role="tab" data-t="skills">Skills</button><button role="tab" data-t="connectors">Connecteurs</button><button role="tab" data-t="relais">Relais</button></div>
+    <div class="rg-tabs" id="rg-tabs" role="tablist" aria-label="Réglages"><button role="tab" data-t="prompts">Prompts</button><button role="tab" data-t="skills">Skills</button><button role="tab" data-t="connectors">Connecteurs</button><button role="tab" data-t="relais">Relais</button><button role="tab" data-t="routines">Routines</button></div>
   </div>
   <div class="rg-body">
     <nav class="pane rg-list" id="rg-list" aria-label="Liste"><span class="lbl">Chargement…</span></nav>
@@ -4981,7 +4998,7 @@ function onCrmHash() {
 addEventListener('hashchange', onCrmHash);
 
 /* ---------- réglages: model, effort and prompt of each function, the skills (#reglages) ---------- */
-let rg = null, rgTab = 'prompts', rgFn = 'assistant', rgSk = null, rgRl = null, rgCut = null;
+let rg = null, rgTab = 'prompts', rgFn = 'assistant', rgSk = null, rgRl = null, rgCut = null, rgRt = null, rgRestart = false;
 const rgDraft = {};   // text typed and not saved yet, by 'fn:<id>' or 'sk:<name>'
 const RG_EFFORT = { low: 'Faible', medium: 'Moyen', high: 'Élevé' };
 const RG_ORIGIN = { 'second-brain': 'Second brain', 'claude-code': 'Claude Code', 'claude-ai': 'claude.ai' };
@@ -5000,13 +5017,14 @@ async function loadReglages() {
   if (r.error) { $('#rg-list').innerHTML = `<span class="lbl">${esc(r.error)}</span>`; return; }
   rg = r;
   rgRl = await api('/api/connexions').catch(e => ({ error: e.message }));
+  rgRt = await api('/api/routines').catch(e => ({ error: e.message }));
   if (!rg.skills.some(s => s.name === rgSk)) rgSk = rg.skills[0]?.name ?? null;
   renderReglages();
 }
 function renderRgList() {
   for (const b of $('#rg-tabs').children) b.setAttribute('aria-selected', String(b.dataset.t === rgTab));
-  $('#rg-list').hidden = rgTab === 'connectors' || rgTab === 'relais';
-  if (rgTab === 'connectors' || rgTab === 'relais') return;
+  $('#rg-list').hidden = ['connectors', 'relais', 'routines'].includes(rgTab);
+  if ($('#rg-list').hidden) return;
   const sw = s => `<button class="rg-tg" role="switch" aria-checked="${s.agents}" aria-label="Proposée aux agents : ${esc(s.name)}" title="Proposée aux agents" data-sk="${esc(s.name)}"><i></i></button>`;
   const meta = f => [modelName(f.model), f.effort && RG_EFFORT[f.effort].toLowerCase(), f.skill && `skill ${f.skill}`].filter(Boolean).join(' · ');
   const item = (on, id, cls, title, sub, badge) => `<button class="rg-li${cls}${on ? ' on' : ''}"${on ? ' aria-current="true"' : ''} data-id="${esc(id)}"><span><b>${esc(title)}</b><small>${esc(sub)}</small></span>${badge}</button>`;
@@ -5018,8 +5036,10 @@ function renderRgList() {
 }
 function renderRgDetail() {
   $('#rg-detail').classList.remove('rg-rl');
-  $('#rg-detail').classList.toggle('cn', rgTab === 'connectors' || rgTab === 'relais');
+  $('#rg-detail').classList.toggle('cn', ['connectors', 'relais', 'routines'].includes(rgTab));
+  $('#rg-detail').classList.remove('rg-rt');
   if (rgTab === 'relais') { renderRgRelais(); return; }
+  if (rgTab === 'routines') { renderRgRoutines(); return; }
   if (rgTab === 'connectors') {
     $('#rg-detail').innerHTML = `<div class="rg-cnh lbl">Proposé aux agents</div>` + rg.connectors.map(c => `<div class="rg-cn"><span><b>${esc(c.name)}</b><small>${esc(c.does)}</small></span>${c.fixed
       ? '<em>toujours</em>'
@@ -5070,6 +5090,77 @@ function renderRgRelais() {
     <h3>Connexions</h3>${cx || '<p class="rg-none">Aucune connexion.</p>'}
     <h3>Invitations en attente</h3>${inv || '<p class="rg-none">Aucune.</p>'}${inv ? '<p class="rg-none">Une invitation non utilisée expire seule.</p>' : ''}`;
 }
+/* routines: the window the automatic routines run in, and the updates (lib/routines.js, lib/maj.js) */
+const RG_DAYS = [[1, 'Lun'], [2, 'Mar'], [3, 'Mer'], [4, 'Jeu'], [5, 'Ven'], [6, 'Sam'], [0, 'Dim']];
+const RG_PLAGE = { weekdays: [1, 2, 3, 4, 5], from: 7, to: 20 };
+const rgWhen = iso => new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
+function renderRgRoutines() {
+  const d = $('#rg-detail'), r = rgRt;
+  d.classList.add('rg-rl', 'rg-rt');
+  if (!r || r.error) { d.innerHTML = `<span class="lbl">${esc(r?.error ?? 'Chargement…')}</span>`; return; }
+  const p = r.plage, hours = (a, b, v) => Array.from({ length: b - a + 1 }, (_, i) => a + i).map(h => `<option value="${h}"${h === v ? ' selected' : ''}>${h} h</option>`).join('');
+  const etat = r.actives
+    ? `<span class="on">●</span> <b>Actives maintenant</b>`
+    : `<span class="off">●</span> <b>En pause</b>${r.reprise ? `, reprise ${esc(rgWhen(r.reprise))}` : ', aucun jour choisi'}`;
+  const m = r.maj, dn = m.dernier;
+  const github = m.erreur ? `<span class="ko">GitHub injoignable : ${esc(m.erreur)}</span>`
+    : m.retard == null ? 'pas encore vérifié'
+    : m.retard ? `<b>${m.retard} nouveauté${m.retard > 1 ? 's' : ''} sur GitHub</b>` : 'à jour';
+  const dernier = dn ? `Dernier démarrage, ${esc(rgWhen(dn.at))} : ${dn.ok ? esc(dn.message ?? '') : `<span class="ko">échec à ${esc(dn.etape)}</span>, ${dn.revenuA ? `version ${esc(dn.revenuA)} gardée` : 'version actuelle gardée'}. ${esc(dn.message ?? '')}`}` : '';
+  d.innerHTML = `<h3>Routines automatiques</h3>
+    <p class="rg-none">Hors de la plage, le serveur reste allumé et tes actions marchent. Seul ce qui démarre tout seul attend la reprise.</p>
+    <div class="rg-sw"><button id="rt-always" role="switch" aria-checked="${!p}" aria-labelledby="rt-always-l"><i></i></button><span id="rt-always-l">Toujours actives</span></div>
+    ${p ? `<div class="rg-plage">
+      <div class="rg-days" role="group" aria-label="Jours actifs">${RG_DAYS.map(([v, t]) => `<button data-day="${v}" aria-pressed="${p.weekdays.includes(v)}">${t}</button>`).join('')}</div>
+      <div class="rg-hours"><span>de</span><select id="rt-from" aria-label="Début">${hours(0, 23, p.from)}</select><span>à</span><select id="rt-to" aria-label="Fin">${hours(1, 24, p.to)}</select></div>
+    </div>` : ''}
+    <p class="rg-etat">${etat}</p>
+    ${r.routines.map(x => `<div class="rg-cn"><span><b>${esc(x.nom)}</b><small>${esc(x.quand)}</small></span></div>`).join('')}
+    <h3>Mise à jour</h3>
+    <div class="rg-cn"><span><b>Version ${esc(m.version ?? '?')} · ${esc(m.commit ?? '?')}${m.branche && m.branche !== 'main' ? ` (branche ${esc(m.branche)})` : ''}</b><small>${github}${m.verifieLe ? `, vérifié il y a ${rel(m.verifieLe)}` : ''}</small></span>
+      <span class="rg-maj-acts"><button class="btn" id="rt-check"${m.enCours ? ' disabled' : ''}>Vérifier</button>${m.service ? `<button class="btn acc" id="rt-restart"${rgRestart ? ' disabled' : ''}>${rgRestart ? 'Redémarrage…' : m.retard ? 'Mettre à jour et redémarrer' : 'Redémarrer'}</button>` : ''}</span></div>
+    ${dernier ? `<p class="rg-none">${dernier}</p>` : ''}
+    ${m.service ? '' : '<p class="rg-none">AlpesOS tourne à la main. Lance <code>npm run service:install</code> une fois : il démarrera seul à l’ouverture de session, se mettra à jour à chaque démarrage, et ce bouton redémarrera.</p>'}`;
+}
+async function rgRoutinesSave(plage) {
+  const r = await rgSend('/api/routines', 'PUT', { plage });
+  if (r.error) { toast(r.error, true); renderRgDetail(); return; }
+  rgRt = { ...rgRt, ...r };
+  renderRgDetail();
+}
+async function rgRoutinesClick(e) {
+  const b = e.target.closest('button');
+  if (!b || !rgRt) return;
+  const p = rgRt.plage;
+  if (b.id === 'rt-always') return rgRoutinesSave(p ? null : RG_PLAGE);
+  if (b.dataset.day != null) {
+    const v = Number(b.dataset.day);
+    return rgRoutinesSave({ ...p, weekdays: p.weekdays.includes(v) ? p.weekdays.filter(x => x !== v) : [...p.weekdays, v] });
+  }
+  if (b.id === 'rt-check') {
+    b.disabled = true;
+    const m = await rgSend('/api/maj/verifier', 'POST');
+    if (m.error) { toast(m.error, true); b.disabled = false; return; }
+    rgRt = { ...rgRt, maj: m };
+    renderRgDetail();
+    return;
+  }
+  if (b.id === 'rt-restart') {
+    if (rgRt.running && !confirm(`${rgRt.running} exécution${rgRt.running > 1 ? 's' : ''} en cours ser${rgRt.running > 1 ? 'ont interrompues' : 'a interrompue'}. Redémarrer quand même ?`)) return;
+    const r = await rgSend('/api/maj/redemarrer', 'POST');
+    if (r.error) { toast(r.error, true); return; }
+    rgRestart = true;
+    renderRgDetail();
+    // the service goes down, updates, comes back: reload once it answers again
+    await new Promise(res => setTimeout(res, 3000));
+    for (let i = 0; i < 150; i++) {
+      if (await fetch('/api/routines').then(x => x.ok).catch(() => false)) { location.reload(); return; }
+      await new Promise(res => setTimeout(res, 2000));
+    }
+    rgRestart = false;
+    toast('AlpesOS ne répond pas après le redémarrage : regarde output/service.log', true);
+  }
+}
 function renderReglages() { if (!rg) return; renderRgList(); renderRgDetail(); }
 function rgStatus() {
   const x = rgCur(), st = $('#rg-status');
@@ -5099,6 +5190,11 @@ $('#rg-list').onclick = async e => {
 };
 // model and effort apply as soon as they are picked
 $('#rg-detail').onchange = async e => {
+  if (rgTab === 'routines') {
+    const k = { 'rt-from': 'from', 'rt-to': 'to' }[e.target.id];
+    if (k && rgRt?.plage) rgRoutinesSave({ ...rgRt.plage, [k]: Number(e.target.value) });
+    return;
+  }
   const key = { 'rg-model': 'model', 'rg-effort': 'effort' }[e.target.id];
   if (!key) return;
   const r = await rgSend(`/api/reglages/functions/${encodeURIComponent(rgFn)}`, 'PUT', { [key]: e.target.value });
@@ -5109,6 +5205,7 @@ $('#rg-detail').onchange = async e => {
   renderRgList();
 };
 $('#rg-detail').onclick = async e => {
+  if (rgTab === 'routines') { rgRoutinesClick(e); return; }
   if (rgTab === 'relais') {
     const b = e.target.closest('button');
     if (!b) return;

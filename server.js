@@ -43,6 +43,8 @@ import { makePropositions, moneyKey, same } from './lib/propositions.js';
 import { assemble, namesOf, mentions, journalEntries } from './lib/dossier.js';
 import { makeReview, SYSTEM as REVIEW_SYSTEM } from './lib/review.js';
 import { makeReglages, pick, MODELS, EFFORTS } from './lib/reglages.js';
+import { actives as routinesOn, reprise as routinesReprise } from './lib/routines.js';
+import { makeMaj } from './lib/maj.js';
 import { makePartenaires, evenementFait, deposerEvenement } from './lib/partenaires.js';
 import { makeEchanges } from './lib/partage.js';
 import { askClaude, fichesPartenaire, makeMemoire, makeSujets, reponseAgent, REPONSE_SCHEMA, REPONSE_SYSTEM, SUJETS_SCHEMA, SUJETS_SYSTEM } from './lib/echange.js';
@@ -110,6 +112,9 @@ const chatLog = makeChatLog(cfg.secondBrain);
 // those with a prompt in the code can have it replaced there. All of it is read at
 // each launch, so a change needs no restart.
 const reglages = makeReglages(path.join(ROOT, 'config'));
+// the automatic routines wait outside the window set in Réglages › Routines; the server,
+// the page and every manual action keep working
+const routinesActives = () => routinesOn(new Date(), reglages.routines());
 const FUNCTIONS = [
   { id: 'assistant', name: 'Assistant', model: [cfg.chat?.model, 'claude-opus-5'], prompt: CHAT_SYSTEM },
   { id: 'agents', name: 'Agents délégués', model: [cfg.delegations?.model, 'claude-opus-5-5'], effort: [cfg.delegations?.effort, 'medium'], prompt: AGENT_RULES },
@@ -785,6 +790,7 @@ function prepareLinkedin(post, { produire = toProduce(post), consigne = '' } = {
 // every 10 minutes from prepareAt on, and once at start-up to catch up after a sleep.
 // A test instance only does it when asked (ALPES_OS_LI_AUTO=1): each pass is a real run.
 function liMorning() {
+  if (!routinesActives()) return;
   if (sbQueue !== CURATOR_QUEUE && process.env.ALPES_OS_LI_AUTO !== '1') return;
   try {
     const { todayPost, today } = loadLinkedin(cfg.secondBrain, liOpts());
@@ -925,6 +931,7 @@ app.get('/api/meetings', (req, res) => res.json({ ...meetings.state(), run: runI
 const MEET_AUTO = sbQueue === CURATOR_QUEUE || process.env.ALPES_OS_MEET_AUTO === '1';
 // only new events trigger the automatic pass: one stuck in processing needs a human
 async function brainPass() {
+  if (!routinesActives()) return;
   if (MEET_AUTO && meetings.worthRunning()) {
     try { await collectMeetings('passage automatique').done; } catch (e) { console.error('meetings', e.message); }
   }
@@ -1010,6 +1017,7 @@ function echange() {
 // a test instance only files and hands over when asked (ALPES_OS_ECHANGES_AUTO=1): each filing is a real run
 const ECHANGES_AUTO = sbQueue === CURATOR_QUEUE || process.env.ALPES_OS_ECHANGES_AUTO === '1';
 async function echangesPasse() {
+  if (!routinesActives()) return;
   const e = echange();
   if (!e) return;
   await sujets.passe(e.messages);
@@ -1279,7 +1287,7 @@ const review = makeReview(path.join(ROOT, 'output', 'review.json'), {
     board.log({ quoi: 'remontee', t, why });
   },
 });
-setInterval(() => review.tick(), 60e3).unref();
+setInterval(() => { if (routinesActives()) review.tick(); }, 60e3).unref();
 app.get('/api/review', (req, res) => res.json(review.status()));
 app.post('/api/review/confirmer', (req, res) => { try { res.json(review.confirmer()); } catch (e) { res.status(400).json({ error: e.message }); } });
 app.post('/api/review/rouvrir', (req, res) => {
@@ -1516,6 +1524,29 @@ app.delete('/api/reglages/prompts/:id', (req, res) => {
   if (!f) return res.status(404).json({ error: 'fonction sans prompt' });
   reglages.resetPrompt(f.id);
   res.json(fnView(f));
+});
+// Réglages › Routines: the window the automatic routines run in, and the updates
+const maj = makeMaj({ root: ROOT });
+const ROUTINES = [
+  { nom: 'Passage du second brain', quand: 'toutes les 2 h : réunions Wispr Flow, puis le curateur s’il y a des dépôts' },
+  { nom: 'Préparation LinkedIn', quand: `chaque matin dès ${liCfg.prepareAt ?? '06:00'}, quand un post est prévu` },
+  { nom: 'Revue horaire', quand: `une fois par heure, ${revCfg.from} h à ${revCfg.to} h, ${revCfg.weekdays.map(d => ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d % 7]).join(' ')}` },
+  { nom: 'Échanges du relais', quand: 'toutes les 2 min, quand un partenaire a écrit' },
+  { nom: 'Prospection', quand: 'toutes les 10 min ; envois du lundi au vendredi, 8 h à 18 h' },
+];
+const routinesView = () => {
+  const plage = reglages.routines(), now = new Date();
+  return { plage, actives: routinesOn(now, plage), reprise: routinesReprise(now, plage)?.toISOString() ?? null, routines: ROUTINES };
+};
+app.get('/api/routines', (req, res) => res.json({ ...routinesView(), maj: maj.status(), running: runner.list().filter(r => r.status === 'running').length }));
+app.put('/api/routines', (req, res) => {
+  try { reglages.setRoutines(req.body?.plage ?? null); res.json(routinesView()); }
+  catch (e) { res.status(400).json({ error: e.message }); }
+});
+app.post('/api/maj/verifier', async (req, res) => { await maj.verifier(); res.json(maj.status()); });
+app.post('/api/maj/redemarrer', (req, res) => {
+  try { maj.redemarrer(); res.json({ ok: true }); }
+  catch (e) { res.status(400).json({ error: e.message }); }
 });
 // the MCP servers of ~/.claude.json the agents may get; only switched off here, never removed
 // from there. dashboard is AlpesOS itself: always given.
@@ -1847,6 +1878,7 @@ const prAuto = sbQueue === CURATOR_QUEUE || process.env.ALPES_OS_PROSPECTION_AUT
 // hours, and never when the replies could not be read (a reply might be missed).
 let prEnCours = false;
 async function prPasse() {
+  if (!routinesActives()) return;
   if (prEnCours) return;
   prEnCours = true;
   try {
