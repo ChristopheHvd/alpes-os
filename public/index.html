@@ -5344,6 +5344,7 @@ function renderRgVersion() {
   d.innerHTML = `<h3>Mise à jour</h3>
     <div class="rg-cn"><span><b>Version ${esc(m.version ?? '?')} · ${esc(m.commit ?? '?')}${m.branche && m.branche !== 'main' ? ` (branche ${esc(m.branche)})` : ''}</b><small>${github}${m.verifieLe ? `, vérifié il y a ${rel(m.verifieLe)}` : ''}</small></span>
       <span class="rg-maj-acts"><button class="btn" id="rt-check"${m.enCours ? ' disabled' : ''}>Vérifier</button>${m.service ? `<button class="btn acc" id="rt-restart"${rgRestart ? ' disabled' : ''}>${rgRestart ? 'Redémarrage…' : m.retard ? 'Mettre à jour et redémarrer' : 'Redémarrer'}</button>` : ''}</span></div>
+    ${m.modifs?.length ? `<p class="rg-none"><span class="late">Mise à jour bloquée</span> : ${m.modifs.length > 1 ? 'ces fichiers ont été modifiés' : 'ce fichier a été modifié'} sur ce Mac sans être enregistré${m.modifs.length > 1 ? 's' : ''} dans le dépôt, ${m.modifs.map(f => `<code>${esc(f)}</code>`).join(', ')}. Annule ces modifications ou enregistre-les, puis redémarre.</p>` : ''}
     ${dernier ? `<p class="rg-none">${dernier}</p>` : ''}
     ${m.service ? '' : '<p class="rg-none">AlpesOS tourne à la main. Lance <code>npm run service:install</code> une fois : il démarrera seul à l’ouverture de session, se mettra à jour à chaque démarrage, et ce bouton redémarrera.</p>'}`;
 }
