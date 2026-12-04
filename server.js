@@ -1936,5 +1936,5 @@ app.listen(PORT, '127.0.0.1', () => {
   if (!st.hasSecret) console.log('agenda: credentials/client_secret.json manquant (Google Cloud Console → OAuth client "Desktop app")');
   else if (!st.hasToken) console.log(`agenda: ouvrir http://localhost:${PORT}/auth/google pour autoriser`);
   else console.log('agenda: autorisé');
-  console.log(mail.status().hasToken ? `mail: ${mailCfg.mailbox ?? 'mail.mailbox manquant dans config.json'}` : 'mail: credentials/infomaniak.json manquant (jeton API Infomaniak)');
+  console.log(mail.status().hasToken ? `mail: ${mailCfg.mailbox ?? 'mail.mailbox manquant dans config.json'}` : 'mail: credentials/infomaniak.json manquant. Copier credentials/infomaniak.example.json vers credentials/infomaniak.json et y coller un jeton API Infomaniak (Manager > Jetons API, scope mail). Voir README, « Boîte mail ».');
 });
