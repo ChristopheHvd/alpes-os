@@ -70,7 +70,14 @@ button, input, textarea, select { font-family: inherit; }
 .logo > span span { color: var(--accent); }
 .nav { display: flex; gap: 2px; min-width: 0; }
 .nav a { color: var(--ink-2); text-decoration: none; padding: 0 12px; min-height: 36px; display: inline-flex; align-items: center; border-radius: 7px; font: 500 13.5px/1 var(--font); white-space: nowrap; }
+.nav { position: relative; }
+.nav a { position: relative; z-index: 1; }
 .nav a:hover, .nav a.on { color: var(--ink); background: var(--sunken); }
+/* the active tab's background is one element that slides from tab to tab (micro-animations 8, 18) */
+.nav.ind a.on { background: transparent; }
+.nav.ind a.on:hover { background: var(--sunken); }
+.nav-ind { position: absolute; top: 0; left: 0; height: 100%; border-radius: 7px; background: var(--sunken); pointer-events: none; view-transition-name: nav-ind; }
+.nav-ind[hidden] { display: none; }
 .bar .btn { min-height: 36px; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; border-radius: 7px; padding: 0 14px; white-space: nowrap; }
 .bar .btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 .askbtn { min-width: 260px; color: var(--ink-3); background: var(--bg); }
@@ -556,7 +563,7 @@ ul.rv-sum { padding-left: 18px; }
 .btn {
   font: 500 12.5px/1 var(--font); color: var(--ink); background: var(--surface);
   border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; cursor: pointer;
-  transition: border-color .15s, background .15s, color .15s;
+  transition: border-color .15s, background .15s, color .15s, transform var(--t-press) var(--ease-out);
 }
 .btn:hover { border-color: var(--ink-3); }
 .btn.acc { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -726,8 +733,8 @@ ul.rv-sum { padding-left: 18px; }
 .legend { pointer-events: none; }
 .chat { position: fixed; top: 0; right: 0; bottom: 0; z-index: 30; width: min(520px, 100vw); box-sizing: border-box;
   display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); box-shadow: var(--shadow-lg);
-  transform: translateX(100%); visibility: hidden; transition: transform .22s ease, visibility 0s linear .22s; }
-.chat.on { transform: none; visibility: visible; transition: transform .22s ease; }
+  transform: translateX(100%); visibility: hidden; transition: transform var(--t-out) var(--ease-in), visibility 0s linear var(--t-out); }
+.chat.on { transform: none; visibility: visible; transition: transform var(--t-in-panel) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) { .chat, .chat.on { transition: none; } }
 .chat svg.ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 .chat .ib { width: 34px; height: 34px; border-radius: 7px; border: 1px solid transparent; background: transparent; color: var(--ink-3); display: grid; place-items: center; padding: 0; cursor: pointer; flex-shrink: 0; }
@@ -1280,7 +1287,9 @@ a.pf-card.res-cours p { color: var(--accent); }
 .rg-sw { display: flex; align-items: center; gap: 12px; font-size: 13.5px; }
 .rg-sw button, .rg-tg { width: 40px; height: 24px; border-radius: 12px; border: 0; padding: 2px; background: var(--line); display: flex; justify-content: flex-start; flex-shrink: 0; cursor: pointer; }
 .rg-sw button i, .rg-tg i { width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
-.rg-sw button[aria-checked="true"], .rg-tg[aria-checked="true"] { background: var(--good); justify-content: flex-end; }
+.rg-sw button[aria-checked="true"], .rg-tg[aria-checked="true"] { background: var(--good); }
+.rg-sw button i, .rg-tg i { transition: transform var(--t-menu) var(--ease-in-out); }
+.rg-sw button[aria-checked="true"] i, .rg-tg[aria-checked="true"] i { transform: translateX(16px); }
 .rg-lirow { display: flex; align-items: center; gap: 4px; }
 .rg-lirow .rg-li { flex: 1; min-width: 0; }
 .rg-lirow .rg-tg { margin-right: 6px; }
@@ -1429,6 +1438,41 @@ a.pf-card.res-cours p { color: var(--accent); }
 .rv-shut { margin: 8px 0; font-size: 13px; color: var(--ink-2); }
 .rv-shut summary { cursor: pointer; }
 .rv-shut .lnk { background: none; border: 0; padding: 0; color: var(--ink-2); text-decoration: underline; cursor: pointer; font: inherit; }
+/* ============================================================
+   Motion (skill micro-animations): enter from where it comes from,
+   leave faster than it came, never replay on a refresh.
+   ============================================================ */
+:root {
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-in: cubic-bezier(.55, 0, 1, .45);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --t-press: 100ms; --t-menu: 180ms; --t-in: 220ms; --t-in-panel: 240ms; --t-in-lg: 300ms;
+  --t-out: 190ms;   /* 0.8 x panel entry */
+}
+/* 4 - everything clickable gives under the finger */
+.icobtn, .gear, .nav a, .pf-seg button, .rg-tg, .rg-sw button, .chat .ib { transition: transform var(--t-press) var(--ease-out), background-color .15s, border-color .15s, color .15s; }
+.btn:not(:disabled):active, .icobtn:not(:disabled):active, .gear:active, .nav a:active, .pf-seg button:active, .rg-tg:active, .rg-sw button:active, .chat .ib:active { transform: scale(.97); }
+/* 1, 15 - overlays: scrim fades, the panel rises a little, heavier means slower */
+.modal:not([hidden]), .viewer:not([hidden]), .appview:not([hidden]) { animation: mo-fade var(--t-in-lg) var(--ease-out); }
+.modal > .dlg, .viewer > .vw, .appview > .av { animation: mo-rise var(--t-in-lg) var(--ease-out); }
+@keyframes mo-fade { from { opacity: 0; } }
+@keyframes mo-rise { from { opacity: 0; transform: translateY(12px) scale(.97); } }
+/* 1 - toasts come up from the corner they sit in */
+.toast { animation: mo-toast var(--t-in) var(--ease-out); transform-origin: bottom right; }
+@keyframes mo-toast { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+/* 2, 9, 10 - the snooze choices open from their button, from .95, in 180 ms */
+.bd-snz.pop { animation: mo-pop var(--t-menu) var(--ease-out); transform-origin: top left; }
+@keyframes mo-pop { from { opacity: 0; transform: scale(.95); } }
+/* 14, 18 - changing tab: old and new views cross-fade, the tab background slides */
+::view-transition-old(root) { animation: mo-out-fade 152ms var(--ease-in) both; }
+::view-transition-new(root) { animation: mo-in-fade var(--t-in) var(--ease-out) both; }
+::view-transition-group(nav-ind) { animation-duration: 260ms; animation-timing-function: var(--ease-in-out); mix-blend-mode: multiply; }  /* slides under the tab labels, not over them */
+@keyframes mo-out-fade { to { opacity: 0; } }
+@keyframes mo-in-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
 </style>
 </head>
 <body>
@@ -1681,6 +1725,48 @@ a.pf-card.res-cours p { color: var(--accent); }
 </div>
 
 <script>
+/* ---------- motion helpers (skill micro-animations) ---------- */
+const motionOff = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const EASE_OUT = 'cubic-bezier(.22,1,.36,1)', EASE_IN = 'cubic-bezier(.55,0,1,.45)', EASE_IN_OUT = 'cubic-bezier(.65,0,.35,1)';
+// 3 - a list cascades in, 30 ms apart, capped at ten rows; callers run it on a first display only
+function stagger(items) {
+  if (motionOff) return;
+  [...items].forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+    { duration: 220, delay: Math.min(i, 9) * 30, easing: EASE_OUT, fill: 'backwards' }));
+}
+// 13 - leaving is 20 % shorter than arriving, and accelerates away
+function leave(el) {
+  if (motionOff) return el.remove();
+  el.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(6px) scale(.98)' }], { duration: 176, easing: EASE_IN, fill: 'forwards' })
+    .finished.then(() => el.remove(), () => el.remove());
+}
+// 7 - one beat when something worked
+const pulse = el => motionOff || el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.04)' }, { transform: 'scale(1)' }], { duration: 300, easing: EASE_IN_OUT });
+// 16 - a label or icon swaps through a short blur, the old one out while the new one comes in
+function swapText(el, text) {
+  if (motionOff) { el.textContent = text; return; }
+  el.animate([{ opacity: 1, filter: 'blur(0)' }, { opacity: 0, filter: 'blur(3px)' }], { duration: 90, easing: EASE_IN })
+    .finished.then(() => { el.textContent = text; el.animate([{ opacity: 0, filter: 'blur(3px)', transform: 'scale(.92)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 160, easing: EASE_OUT }); });
+}
+// 11, 13, 15 - an overlay closes with a short exit: every "el.hidden = true" plays it,
+// "el.hidden" already reads true while it plays, and reopening cancels it
+const HIDDEN = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'hidden');
+function motionOverlay(el) {
+  let exit = null;
+  const stop = () => { exit?.forEach(a => a.cancel()); exit = null; };
+  Object.defineProperty(el, 'hidden', { configurable: true,
+    get() { return exit ? true : HIDDEN.get.call(el); },
+    set(v) {
+      if (!v) { stop(); HIDDEN.set.call(el, false); return; }
+      if (exit || HIDDEN.get.call(el)) return;
+      if (motionOff) { HIDDEN.set.call(el, true); return; }
+      const opt = { duration: 240, easing: EASE_IN, fill: 'forwards' };
+      const run = exit = [el.animate([{ opacity: 1 }, { opacity: 0 }], opt)];
+      if (el.firstElementChild) run.push(el.firstElementChild.animate([{ transform: 'none' }, { transform: 'translateY(8px) scale(.98)' }], opt));
+      run[0].finished.then(() => { if (exit === run) { HIDDEN.set.call(el, true); stop(); } }, () => {});
+    } });
+}
+['#modal', '#viewer', '#appview'].forEach(sel => { const el = document.querySelector(sel); if (el) motionOverlay(el); });
 const $ = s => document.querySelector(s);
 const api = (p, opt) => fetch(p, opt).then(r => r.json());
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1706,7 +1792,7 @@ Cherche le contexte dans le second brain (projet, client, décisions, échéance
 // the rest behind "Afficher tout".
 const BD_MAX = 5;
 const BD_COLORS = ['--d-knowledge', '--d-projects', '--d-finance', '--d-stack', '--d-inbox', '--d-journal', '--d-skills', '--d-root'];
-let bd = null, bdAll = {}, bdTimer = null, bdOpenSnz = null;
+let bd = null, bdAll = {}, bdTimer = null, bdOpenSnz = null, bdSnzPop = false, bdShown = false;
 const bdColor = i => `var(${BD_COLORS[i % BD_COLORS.length]})`;
 const bdDay = iso => new Date(`${iso}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' });
 const bdWhen = u => u === 'unjour' ? 'un jour' : u ? new Date(`${u}T12:00:00`).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'numeric' }) : '';
@@ -1733,7 +1819,7 @@ function bdTask(t, col) {
   const icons = col === 'todo' ? `<span class="bd-ibs"><button class="bd-ib go" data-act="launch" aria-label="Lancer un agent" title="Lancer un agent"><svg><use href="#i-agent"/></svg></button><button class="bd-ib" data-act="snooze" aria-label="Reporter" title="Reporter"><svg><use href="#i-clock"/></svg></button></span>` : '';
   const agTxt = col === 'doing' && a ? (a.statut === 'bloque' && a.question ? `<div class="bd-ag q">${esc(a.question.slice(0, 220))}</div>` : a.enCours && a.activite ? `<div class="bd-ag">${esc(a.activite.slice(0, 160))}</div>` : a.resume ? `<div class="bd-ag">${esc(a.resume.slice(0, 220))}</div>` : '') : '';
   const acts = col === 'doing' && a ? `<div class="bd-acts">${a.enCours ? '<button class="bd-ia" data-act="open">Suivre</button><button class="bd-ia" data-act="stop">Arrêter</button>' : `<button class="bd-ia" data-act="open">${a.statut === 'bloque' ? 'Répondre' : a.statut === 'pret' ? 'Ouvrir' : 'Reprendre'}</button>`}</div>` : '';
-  const snz = col === 'todo' ? `<div class="bd-snz"${bdOpenSnz === t.t ? '' : ' hidden'}><button class="btn sm" data-when="demain">Demain</button><button class="btn sm" data-when="semaine" title="Le jour le plus libre de la semaine prochaine dans ton agenda">Semaine pro</button><button class="btn sm" data-when="unjour" title="La revue horaire la remontera quand ce sera utile">Un jour</button><input type="date" aria-label="Choisir une date" data-date></div>` : '';
+  const snz = col === 'todo' ? `<div class="bd-snz${bdOpenSnz === t.t && bdSnzPop ? ' pop' : ''}"${bdOpenSnz === t.t ? '' : ' hidden'}><button class="btn sm" data-when="demain">Demain</button><button class="btn sm" data-when="semaine" title="Le jour le plus libre de la semaine prochaine dans ton agenda">Semaine pro</button><button class="btn sm" data-when="unjour" title="La revue horaire la remontera quand ce sera utile">Un jour</button><input type="date" aria-label="Choisir une date" data-date></div>` : '';
   return `<li class="bd-it" draggable="true" data-t="${esc(t.t)}"${a ? ` data-agent="${esc(a.id)}"` : ''}>${box}
     <div class="body"><div class="tl"><span class="t">${esc(t.t)}</span>${icons}</div>${meta ? `<div class="bd-meta">${meta}</div>` : ''}${agTxt}${acts}${snz}</div></li>`;
 }
@@ -1762,6 +1848,8 @@ function renderBoard() {
     h.querySelectorAll('.sp, .bd-all').forEach(x => x.remove());
     if (cards.length > BD_MAX) h.insertAdjacentHTML('beforeend', `<span class="sp"></span><button class="bd-all" data-all="${k}">${bdAll[k] ? 'Masquer' : 'Afficher tout'}</button>`);
   }
+  // the board cascades in on its first display only, never on the polling refreshes
+  if (!bdShown) { bdShown = true; document.querySelectorAll('.bd-col .bd-cards').forEach(c => stagger(c.children)); }
   const later = $('#bd-later');
   later.querySelector('summary').textContent = `Reportées et plus tard · ${bd.later.length}`;
   later.hidden = !bd.later.length;
@@ -1795,7 +1883,7 @@ boardEl.addEventListener('click', async e => {
   if (act === 'check') { if (await bdPost('move', { t, to: 'done' })) toast(it.dataset.agent ? 'Faite, agent arrêté' : 'Faite'); }
   else if (act === 'reopen') bdPost('move', { t, to: 'todo' });
   else if (act === 'launch') { if (task) { await dgDelegate(task); loadBoard(); } }
-  else if (act === 'snooze') { bdOpenSnz = bdOpenSnz === t ? null : t; renderBoard(); }
+  else if (act === 'snooze') { bdOpenSnz = bdOpenSnz === t ? null : t; bdSnzPop = true; renderBoard(); bdSnzPop = false; }
   else if (b.dataset.when) { bdOpenSnz = null; const r = await bdPost('snooze', { t, quand: b.dataset.when }); if (r) toast(r.until ? `Reportée au ${r.quand}` : 'Reportée. La revue horaire la remontera quand ce sera utile'); }
   else if (act === 'open') dgOpen(it.dataset.agent, true);
   else if (act === 'stop') dgAct(it.dataset.agent, 'stop');
@@ -1891,6 +1979,7 @@ function demoProps() {
     P(5, 'mail', 'tache', 'Rappeler Léa Démo pour lui donner un ordre de prix', 'Réponse LinkedIn de ce matin', 'Prospection Bâtiment 74'),
   ];
 }
+let rvShown = false;
 function rvRender() {
   const r = demoOn ? { ...review, at: new Date().toISOString(), running: false, error: null, summary: DEMO_RV_SUM } : review ?? {};
   const failed = r.error && (!r.at || r.errorAt > r.at);
@@ -1928,6 +2017,7 @@ function rvRender() {
     ${failed ? `<p class="rv-err">La dernière revue a échoué : ${esc(String(r.error).slice(0, 160))}</p>` : ''}
     ${shown.length ? `<div class="rv-list">${list}</div>` : ''}
   </section>`;
+  if (!rvShown) { rvShown = true; stagger($('#propositions .rv-list')?.children ?? []); }
 }
 // what the review checked against reality: doubtful ones asked in one go, closed ones folded
 function rvReal(r) {
@@ -2069,8 +2159,8 @@ $('#m-run').onclick = async () => {
 };
 function toast(msg, bad, go) {
   const el = document.createElement(go ? 'button' : 'div'); el.className = 'toast' + (bad ? ' bad' : '') + (go ? ' go' : ''); el.textContent = msg;
-  if (go) el.onclick = () => { el.remove(); go(); };
-  document.body.appendChild(el); setTimeout(() => el.remove(), go ? 6000 : 4000);
+  if (go) el.onclick = () => { leave(el); go(); };
+  document.body.appendChild(el); setTimeout(() => el.isConnected && leave(el), go ? 6000 : 4000);
 }
 async function loadRuns() {
   runs = await api('/api/runs'); renderApps();
@@ -2410,7 +2500,7 @@ const pf1 = pvFiche(n, links);
   panel.classList.add('on');
   if (pf1) panel.querySelector('#pv-fiche').onclick = () => { location.hash = pf1.href; };
   panel.querySelectorAll('.links div').forEach(el => el.onclick = () => { const m = byId[el.dataset.id]; select(m); center(m); });
-  panel.querySelector('#pv-copy').onclick = e => { navigator.clipboard?.writeText(`${cfg.secondBrain}/${n.id}`); e.target.textContent = 'Copié ✓'; setTimeout(() => e.target.textContent = 'Copier le chemin', 1200); };
+  panel.querySelector('#pv-copy').onclick = e => { navigator.clipboard?.writeText(`${cfg.secondBrain}/${n.id}`); swapText(e.target, 'Copié ✓'); pulse(e.target); setTimeout(() => swapText(e.target, 'Copier le chemin'), 1200); };
   panel.querySelector('#pv-ask').onclick = () => chatAsk(`Que dit mon second brain sur « ${n.t} » (${n.id}) ? Résume l'essentiel, ce qui est décidé et ce qui reste ouvert.`);
   panel.querySelector('#pv-close').onclick = () => select(null);
   panel.querySelector('#pv-back').onclick = () => { const m = history.pop(); if (m) { select(m, true); center(m); } };
@@ -5864,7 +5954,26 @@ const TAB_OF = { projets: 'projets', portefeuille: 'projets', finances: 'finance
 // a page of its own that still lights up its parent tab
 const VIEW_OF = { connexions: 'connexions' };
 const shellTab = () => TAB_OF[location.hash.slice(1).split('/')[0]] ?? 'today';
+const navInd = Object.assign(document.createElement('span'), { className: 'nav-ind' });
+navInd.setAttribute('aria-hidden', 'true');
+$('#nav').prepend(navInd); $('#nav').classList.add('ind');
+let shellView = null;
+function navIndPlace() {
+  const on = $('#nav a.on');
+  navInd.hidden = !on;
+  if (on) Object.assign(navInd.style, { transform: `translateX(${on.offsetLeft}px)`, width: on.offsetWidth + 'px' });
+}
+addEventListener('resize', navIndPlace);
+document.fonts?.ready.then(navIndPlace);
+// 14, 18 - switching views cross-fades the page and slides the tab background (View Transitions when the browser has them)
 function onShellHash() {
+  const view = VIEW_OF[location.hash.slice(1).split('/')[0]] ?? shellTab();
+  const changed = shellView !== null && view !== shellView;
+  shellView = view;
+  if (changed && document.startViewTransition && !motionOff) document.startViewTransition(shellApply);
+  else shellApply();
+}
+function shellApply() {
   const tab = shellTab(), view = VIEW_OF[location.hash.slice(1).split('/')[0]] ?? tab;
   document.querySelectorAll('#nav a').forEach(a => {
     a.classList.toggle('on', a.dataset.tab === tab);
@@ -5873,6 +5982,7 @@ function onShellHash() {
   document.querySelectorAll('.view').forEach(v => { v.hidden = v.dataset.view !== view; });
   $('#gear').classList.toggle('on', tab === 'reglages');
   if (tab === 'reglages') $('#gear').setAttribute('aria-current', 'page'); else $('#gear').removeAttribute('aria-current');
+  navIndPlace();
 }
 addEventListener('hashchange', onShellHash);
 onShellHash();
