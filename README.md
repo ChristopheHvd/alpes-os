@@ -35,6 +35,33 @@ Renseigner dans `config/config.json` le chemin du second brain et l'adresse de l
 puis dans `config/branding.json` l'identité et les coordonnées bancaires qui
 alimentent les documents générés. Ces deux fichiers ne sont jamais versionnés.
 
+### Lancer depuis le dock (macOS)
+
+```bash
+npm run service:install        # une fois, depuis un terminal où `claude` marche
+```
+
+launchd démarre AlpesOS à l'ouverture de session et le relance s'il s'arrête. À chaque
+démarrage, `scripts/service/start.sh` met d'abord le dépôt à jour : avance rapide sur
+`origin/main`, `npm install` si les dépendances ont changé, contrôle de `server.js`. Un
+échec remet la version précédente et le serveur démarre quand même ; le résultat est dans
+`output/maj.json`, le journal dans `output/service.log`. Pas de mise à jour hors de `main`
+ni avec des modifications locales non commitées.
+
+Le PATH du terminal est copié dans l'agent launchd, qui ne lit pas le profil du shell :
+relancer `npm run service:install` si `node` ou `claude` changent de place.
+
+Pour l'icône : ouvrir http://localhost:4545 dans Chrome, menu ⋮ › Caster, enregistrer et
+partager › Installer la page en tant qu'application, ou dans Safari, Fichier › Ajouter au Dock.
+
+Réglages › Routines dit quels jours et à quelles heures les routines automatiques tournent
+(passage du second brain, préparation LinkedIn, revue horaire, relais, prospection). Hors de
+la plage, le serveur reste allumé et tout ce qu'on lance à la main marche. Le même écran
+signale une nouvelle version sur GitHub et redémarre le service pour l'appliquer.
+
+`npm run restart` redémarre le service (mise à jour comprise), `npm run service:status`
+dit où il en est, `npm run service:uninstall` revient au lancement à la main.
+
 ### Boîte mail (Infomaniak)
 
 Créer un jeton API dans le Manager Infomaniak (page « Jetons API ») avec le scope `mail`,
@@ -142,6 +169,9 @@ lib/calendar.js      événements à venir
 lib/todo.js          lecture et écriture de la todo markdown
 lib/projects.js      projets au long cours
 lib/runs.js          exécutions headless et leur historique
+lib/routines.js      plage horaire des routines automatiques
+lib/maj.js           mise à jour au démarrage, avec retour à la version précédente
+scripts/service.js   service launchd : installation, redémarrage, état
 lib/partenaires.js   connexions aux OS partenaires : missions, messages et suivi commercial par le relais d'agents
 lib/suivi.js         copie du suivi commercial d'un partenaire (profil crm/1) et ses modifications
 public/index.html    toute l'interface, sans framework
