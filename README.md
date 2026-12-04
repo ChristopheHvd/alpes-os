@@ -38,7 +38,9 @@ alimentent les documents générés. Ces deux fichiers ne sont jamais versionné
 ### Boîte mail (Infomaniak)
 
 Créer un jeton API dans le Manager Infomaniak (page « Jetons API ») avec le scope `mail`,
-puis le déposer dans `credentials/infomaniak.json` : `{ "token": "…" }`.
+puis le déposer dans `credentials/infomaniak.json` : `{ "token": "…" }`
+(`cp credentials/infomaniak.example.json credentials/infomaniak.json`). C'est un jeton
+API personnel, pas un mot de passe d'application : ce dernier ne sert qu'à IMAP/SMTP.
 `mail.mailbox` dans `config/config.json` dit quelle boîte lire (le jeton en voit
 plusieurs). Lecture, tri et brouillons passent par l'API Mail d'Infomaniak.
 L'envoi (`mail.send`, pour la prospection) exige une confirmation de l'appelant, reste

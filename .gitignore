@@ -1,5 +1,6 @@
 node_modules
-credentials
+credentials/*
+!credentials/*.example.json
 output
 runs.log
 .DS_Store
