@@ -56,7 +56,7 @@ partager › Installer la page en tant qu'application, ou dans Safari, Fichier �
 
 Réglages › Routines dit quels jours et à quelles heures les routines automatiques tournent
 (passage du second brain, préparation LinkedIn, revue horaire, relais, prospection). Hors de
-la plage, le serveur reste allumé et tout ce qu'on lance à la main marche. Le même écran
+la plage, le serveur reste allumé et tout ce qu'on lance à la main marche. Réglages › Version
 signale une nouvelle version sur GitHub et redémarre le service pour l'appliquer.
 
 `npm run restart` redémarre le service (mise à jour comprise), `npm run service:status`
