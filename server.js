@@ -1601,7 +1601,7 @@ app.delete('/api/reglages/prompts/:id', (req, res) => {
   reglages.resetPrompt(f.id);
   res.json(fnView(f));
 });
-// Réglages › Routines: the window the automatic routines run in, and the updates
+// Réglages › Routines: the window the automatic routines run in; Réglages › Version: the updates
 const maj = makeMaj({ root: ROOT });
 const ROUTINES = [
   { nom: 'Passage du second brain', quand: 'toutes les 2 h : réunions Wispr Flow, puis le curateur s’il y a des dépôts' },
