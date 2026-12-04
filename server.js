@@ -1408,10 +1408,13 @@ function boardView() {
     ...(sameDay(r.at) ? r.fermees ?? [] : []).map(f => ({ at: f.at, t: f.t, quoi: f.statut === 'depassee' ? 'depassee' : 'faite', why: f.preuve, rouvrir: true })),
     ...board.journal().filter(e => Date.parse(e.at) >= weekAgo),
   ].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 40);
+  const later = todo.later.map(i => { const z = board.snoozed(i.t); return { t: i.t, s: i.s || '', p: i.p || '', until: z ? z.until ?? 'unjour' : null }; });
   return {
     today,
     cols: { todo: groupCards(aFaire, board.color), doing: groupCards(enCours, board.color), done: groupCards(done, board.color, { keepOrder: true }) },
-    later: todo.later.map(i => { const z = board.snoozed(i.t); return { t: i.t, s: i.s || '', p: i.p || '', until: z ? z.until ?? 'unjour' : null }; }),
+    later,
+    // the same tasks as cards, one per client or project, in the project's color
+    laterCards: groupCards(later, board.color),
     review: { at: r.at ?? null, running: !!r.running, auto: r.auto, next: r.next ?? null, error: r.error && (!r.at || r.errorAt > r.at) ? r.error : null },
     aConfirmer: sameDay(r.at) ? r.a_confirmer ?? [] : [],
     journal,
