@@ -42,6 +42,7 @@ import { loadLinkedin, updatePost, visualFor, localToday, dueForPreparation, toP
 import { makePropositions, moneyKey, same } from './lib/propositions.js';
 import { assemble, namesOf, mentions, journalEntries } from './lib/dossier.js';
 import { makeReview, SYSTEM as REVIEW_SYSTEM } from './lib/review.js';
+import { makeFinanceCheck, listInvoices, moneyLines, SYSTEM as FINANCE_CHECK_SYSTEM } from './lib/finance-check.js';
 import { makeReglages, pick, MODELS, EFFORTS } from './lib/reglages.js';
 import { makePartenaires, evenementFait, deposerEvenement } from './lib/partenaires.js';
 import { makeEchanges } from './lib/partage.js';
@@ -114,6 +115,7 @@ const FUNCTIONS = [
   { id: 'assistant', name: 'Assistant', model: [cfg.chat?.model, 'claude-opus-5'], prompt: CHAT_SYSTEM },
   { id: 'agents', name: 'Agents délégués', model: [cfg.delegations?.model, 'claude-opus-5-5'], effort: [cfg.delegations?.effort, 'medium'], prompt: AGENT_RULES },
   { id: 'revue', name: 'Revue horaire', model: [cfg.review?.model, 'claude-haiku-5-5'], prompt: REVIEW_SYSTEM },
+  { id: 'finances', name: 'Vérification quotidienne des finances', model: [cfg.financeCheck?.model, 'claude-sonnet-5-5'], effort: [cfg.financeCheck?.effort, 'medium'], prompt: FINANCE_CHECK_SYSTEM },
   { id: 'reunions', name: 'Réunions Wispr Flow', model: [cfg.claude.defaultModel], prompt: MEETINGS_BRIEF },
   { id: 'linkedin', name: 'Post LinkedIn', model: [cfg.linkedin?.model, 'claude-opus-5'], skill: 'linkedin-post' },
   ...cfg.apps.map(a => ({ id: a.id, name: a.name, model: [a.model, cfg.claude.defaultModel], skill: a.skill?.replace(/^\//, ''), uses: a.skillsUsed ?? [] })),
@@ -1290,6 +1292,73 @@ app.post('/api/review/rouvrir', (req, res) => {
 app.post('/api/review/run', async (req, res) => {
   try { await review.run('demandée').done; res.json(review.status()); }
   catch (e) { res.status(500).json({ ...review.status(), error: e.message }); }
+});
+
+// Daily finance check — every morning from financeCheck.at, a model compares
+// brain/finance with the invoices in kDrive, the notes and the mails (lib/finance-check.js).
+// A test instance only runs it on demand, unless ALPES_OS_FINANCE_AUTO=1.
+const line120 = s => String(s).replace(/\s+/g, ' ').trim().slice(0, 120);
+const fcCfg = { at: '07:30', ...(cfg.financeCheck ?? {}) };
+const MONEY_MAIL = /factur|FAC-\d|paiement|pay[ée]|virement|r[éè]glement|r[éè]gl[ée]|acompte|solde|contrat|sign[ée]|devis|bon de commande/i;
+async function financeContext() {
+  const sb = cfg.secondBrain, sources = {};
+  const notes = listFinance(sb);
+  const extraits = {};
+  for (const dir of ['clients', 'projects', 'finance']) {
+    for (const f of bundle.list(path.join(sb, 'brain', dir)).filter(f => f.endsWith('.md') && f !== 'index.md')) {
+      const lines = moneyLines(bundle.read(path.join(sb, 'brain', dir, f)));
+      if (lines.length) extraits[`brain/${dir}/${f}`] = lines;
+    }
+  }
+  sources.second_brain = 'lu';
+  let factures = [];
+  if (cfg.drive && fs.existsSync(cfg.drive)) { factures = listInvoices(cfg.drive); sources.kdrive = `${factures.length} factures trouvées`; }
+  else sources.kdrive = `dossier kDrive introuvable (${cfg.drive || 'drive absent de config.json'})`;
+  let mails = [];
+  try {
+    if (mail.status().hasToken) {
+      mails = (await mail.recent({ days: 35, max: 200 })).filter(m => MONEY_MAIL.test(`${m.objet} ${m.extrait}`)).slice(0, 60);
+      sources.mails = `${mails.length} mails sur l'argent (35 jours)`;
+    } else sources.mails = 'boîte mail non connectée (credentials/infomaniak.json)';
+  } catch (e) { sources.mails = `boîte mail illisible : ${e.message.slice(0, 120)}`; }
+  return {
+    aujourdhui: localToday(),
+    notes_finance: notes.map(n => ({ note: n.slug, titre: n.title, client: clientOf(n), projet: n.projet,
+      echeances: n.echeances.map((e, index) => ({ index, libelle: e.libelle, montant: e.montant, date: e.date, statut: e.statut, ref: e.ref })) })),
+    clients: listClients(sb).map(c => ({ slug: c.slug, titre: c.title })),
+    extraits, factures_kdrive: factures, mails, sources,
+  };
+}
+const financeCheck = makeFinanceCheck(path.join(ROOT, 'output', 'finance-check.json'), {
+  bin: cfg.claude.bin, at: fcCfg.at, cwd: cfg.secondBrain, addDirs: [cfg.drive].filter(Boolean),
+  get model() { return setting('finances').model; },
+  get effort() { return setting('finances').effort; },
+  get system() { return reglages.prompt('finances', FINANCE_CHECK_SYSTEM); },
+  auto: sbQueue === CURATOR_QUEUE || process.env.ALPES_OS_FINANCE_AUTO === '1',
+}, {
+  context: financeContext,
+  appliquer: fix => {
+    const why = `vérification quotidienne : ${fix.preuve}`;
+    if (fix.action === 'modifier') {
+      const patch = Object.fromEntries(fix.changes.filter(k => k !== 'montant').map(k => [k, fix[k]]));
+      updateEcheance(cfg.secondBrain, fix.note, fix.index, patch);
+      return { note: fix.note, why };
+    }
+    const slug = fix.note || createFinanceNote(cfg.secondBrain, { client: fix.client, clientTitle: listClients(cfg.secondBrain).find(c => c.slug === fix.client)?.title, libelle: fix.libelle });
+    addEcheance(cfg.secondBrain, slug, { libelle: fix.libelle, montant: fix.montant, date: fix.date, statut: fix.statut, ref: fix.ref });
+    return { note: slug, why };
+  },
+  proposer: fix => propositions.add({
+    source: 'revue', type: 'finance', title: line120(`${fix.libelle} : ${fix.montant} € à vérifier`), project: listClients(cfg.secondBrain).find(c => c.slug === fix.client)?.title ?? fix.client,
+    why: fix.preuve, echeance: { note: fix.note, client: fix.client, libelle: fix.libelle, montant: fix.montant, date: fix.date, statut: fix.statut },
+  }),
+});
+setInterval(() => financeCheck.tick(), 10 * 60e3).unref();
+setTimeout(() => financeCheck.tick(), 30e3).unref();
+app.get('/api/finance/verification', (req, res) => res.json(financeCheck.status()));
+app.post('/api/finance/verification/run', async (req, res) => {
+  try { await financeCheck.run('demandée').done; res.json(financeCheck.status()); }
+  catch (e) { res.status(500).json({ ...financeCheck.status(), error: e.message }); }
 });
 
 // ---------- the home board: À faire / En cours / Fait ----------

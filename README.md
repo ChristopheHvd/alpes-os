@@ -13,9 +13,9 @@ affichées par un jeu fictif.
 
 | Onglet | Contenu |
 |------|---------|
-| Aujourd'hui | Bande Finances (encaissé, à encaisser, projection sur 3 mois), puis trois colonnes À faire / En cours / Fait : une carte par projet, tâches de la todo du second brain à cocher ou glisser, lancer un agent ou reporter (demain, semaine pro, un jour, une date). La revue horaire ferme une tâche faite et l'agent qui y travaillait. Ce qui a bougé tout seul est replié en bas |
+| Aujourd'hui | Bande Finances (encaissé, à encaisser ce mois-ci, projection sur 3 mois), puis trois colonnes À faire / En cours / Fait : une carte par projet, tâches de la todo du second brain à cocher ou glisser, lancer un agent ou reporter (demain, semaine pro, un jour, une date). La revue horaire ferme une tâche faite et l'agent qui y travaillait. Ce qui a bougé tout seul est replié en bas |
 | Projets | Les projets au long cours, avec leur prochaine étape éditable |
-| Finances | Échéances lues dans le frontmatter de `brain/finance`, graphique mensuel, devis cochés « comptés » dans la projection |
+| Finances | Échéances lues dans le frontmatter de `brain/finance` (les cinq autour d'aujourd'hui, les plus récentes en haut, les encaissements de plus d'un mois masqués), graphique mensuel, devis cochés « comptés » dans la projection, résultat de la vérification quotidienne |
 | LinkedIn | Le plan éditorial du mois : post du jour préparé chaque matin par Claude, retouche, publication directe sur le profil |
 | Second brain | Le graphe force-directed : un nœud par note, une arête par lien markdown. Filtre par domaine et par texte, fiche de concept, champ « Interroger » |
 | Outils | Les micro apps (une skill Claude Code lancée en mode headless) et les supports de formation |
@@ -76,6 +76,19 @@ presse-papiers après la publication. Le jeton dure
 60 jours : la page LinkedIn affiche le compte à rebours et un bouton pour le renouveler.
 `linkedin.version` suit les versions de l'API LinkedIn (AAAAMM) : à avancer avant que la
 version en cours ne soit retirée, environ un an après sa sortie.
+
+### Vérification quotidienne des finances
+
+Chaque jour dès `financeCheck.at` (07:30 par défaut, dans `config/config.json`), un modèle
+(`financeCheck.model`, Sonnet 5.5 par défaut, réglable dans Réglages) compare les échéances de
+`brain/finance` avec les factures PDF rangées dans le kDrive (`drive`), les fiches clients, projets
+et finance qui parlent d'argent, et les mails des 35 derniers jours sur les factures et paiements.
+Il a Read, Glob et Grep sur le second brain et le kDrive, rien d'autre. Une correction sûre et
+appuyée par les faits (nouvelle ligne dont le montant figure dans une note ou un mail, statut qui
+avance, date, référence) est écrite aussitôt et part au curateur comme toute écriture d'AlpesOS ;
+le reste (montant différent, statut qui recule, montant lu seulement dans un PDF) est listé
+« à vérifier » sur l'onglet Finances. Le même bloc dit quelles sources n'ont pas pu être lues.
+Une instance de test ne la lance qu'à la demande, sauf `ALPES_OS_FINANCE_AUTO=1`.
 
 ### Connexions (relais d'agents)
 
