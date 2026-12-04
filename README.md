@@ -43,7 +43,7 @@ npm run service:install        # une fois, depuis un terminal où `claude` march
 
 launchd démarre AlpesOS à l'ouverture de session et le relance s'il s'arrête. À chaque
 démarrage, `scripts/service/start.sh` met d'abord le dépôt à jour : avance rapide sur
-`origin/main`, `npm install` si les dépendances ont changé, contrôle de `server.js`. Un
+`origin/main`, `npm ci` si les dépendances ont changé (un `package-lock.json` réécrit en local est d'abord remis), contrôle de `server.js`. Un
 échec remet la version précédente et le serveur démarre quand même ; le résultat est dans
 `output/maj.json`, le journal dans `output/service.log`. Pas de mise à jour hors de `main`
 ni avec des modifications locales non commitées.
