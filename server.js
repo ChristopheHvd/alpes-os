@@ -26,6 +26,7 @@ import { listClients, createClient } from './lib/clients.js';
 import { portfolio } from './lib/portfolio.js';
 import { listFinance, addEcheance, updateEcheance, removeEcheance, createFinanceNote } from './lib/finance.js';
 import { makeCalendar } from './lib/calendar.js';
+import { forModel } from './lib/agenda.js';
 import { makeMailState } from './lib/mailstate.js';
 import { makeCalendarState } from './lib/calendarstate.js';
 import { makeProjectsOrder } from './lib/projectsorder.js';
@@ -446,7 +447,7 @@ async function standupContext(slot) {
   try {
     const c = await calendar.upcoming({ ...calOpts(), days: 14, max: 20 });
     if (c.needsScope) agendaErreur = 'lecture agenda non autorisée';
-    agenda = c.events.map(e => ({ titre: e.title, debut: e.start, journee_entiere: e.allDay, avec: e.attendees, lieu: e.location, organisateur: e.organizer }));
+    agenda = c.events.map(e => forModel(e, e.organizer ? { organisateur: e.organizer } : {}));
   } catch (e) { agendaErreur = e.message.slice(0, 200); }
   try {
     const g = await mail.flagged({ ...mailOpts(), maxThreads: 8 });
@@ -1163,7 +1164,7 @@ async function reviewContext({ since } = {}) {
   try {
     const c = await calendar.upcoming({ ...calOpts(), days: 1, max: 15 });
     if (c.needsScope) agendaErreur = 'lecture agenda non autorisée';
-    agenda = c.events.map(e => ({ titre: e.title, debut: e.start, fin: e.end, journee_entiere: e.allDay, avec: e.attendees, lieu: e.location }));
+    agenda = c.events.map(e => forModel(e));
   } catch (e) { agendaErreur = e.message.slice(0, 200); }
   const today = localToday(now), horizon = localToday(new Date(now.getTime() + 30 * 864e5));
   // paused, finished or archived: his decision, in `next`, rules out suggestions about it
@@ -1208,19 +1209,22 @@ async function reviewContext({ since } = {}) {
 }
 // The last seven days as they really went, so the review can tell what is done or past:
 // meetings held and ahead (Google and Infomaniak), mail in and out, Wispr summaries.
-const calInfomaniak = makeInfomaniakCalendar(path.join(ROOT, 'credentials', 'infomaniak-calendar.json'));
+const calInfomaniak = makeInfomaniakCalendar(path.join(ROOT, 'credentials', 'infomaniak-calendar.json'), {
+  selfAddresses: () => [cfg.mail?.mailbox, ...(cfg.calendar?.selfAddresses ?? [])],
+});
 async function realiteContext() {
   const out = {}, erreurs = [];
-  const ev = e => ({ titre: e.title, debut: e.start, fin: e.end, ...(e.allDay ? { journee_entiere: true } : {}), ...(e.attendees?.length ? { avec: e.attendees } : {}) });
+  const ev = e => { const { lieu, ...x } = forModel(e); return x; };
   const nowIso = new Date().toISOString();
   try {
     const g = await calendar.upcoming({ ...calOpts(), pastDays: 7, days: 7, max: 60 });
-    if (!g.needsScope) out.agenda_google = g.events.map(e => ({ ...ev(e), passe: String(e.start) < nowIso }));
+    // past once it is over: a two-day training under way is not behind him
+    if (!g.needsScope) out.agenda_google = g.events.map(e => ({ ...ev(e), passe: e.allDay ? e.lastDay < localToday() : Date.parse(e.end ?? e.start) < Date.parse(nowIso) }));
   } catch (e) { erreurs.push(`agenda Google : ${e.message.slice(0, 120)}`); }
   if (calInfomaniak.actif()) {
     try {
       const paris = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'medium' }).format(new Date());
-      out.agenda_infomaniak = (await calInfomaniak.events({ pastDays: 7, days: 7 })).map(e => ({ ...ev(e), passe: String(e.start) < paris }));
+      out.agenda_infomaniak = (await calInfomaniak.events({ pastDays: 7, days: 7 })).map(e => ({ ...ev(e), passe: e.allDay ? e.lastDay < paris.slice(0, 10) : String(e.end ?? e.start) < paris }));
     } catch (e) { erreurs.push(e.message.slice(0, 160)); }
   }
   try { if (mail.status().hasToken) out.mails_7_jours = await mail.recent({ days: 7, max: 60 }); } catch (e) { erreurs.push(`mails : ${e.message.slice(0, 120)}`); }
@@ -1258,7 +1262,7 @@ async function moneyContext(since) {
   };
 }
 const review = makeReview(path.join(ROOT, 'output', 'review.json'), {
-  bin: cfg.claude.bin, schedule: revCfg,
+  bin: cfg.claude.bin, schedule: revCfg, ...(revCfg.timeoutMs ? { timeoutMs: revCfg.timeoutMs } : {}),
   get model() { return setting('revue').model; },
   get effort() { return setting('revue').effort; },
   get system() { return reglages.prompt('revue', REVIEW_SYSTEM); },
