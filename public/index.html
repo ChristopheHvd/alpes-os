@@ -404,10 +404,7 @@ button.cx-chip:hover { border-color: var(--ink-3); }
 .bd-later summary::-webkit-details-marker { display: none; }
 .bd-later summary::before { content: "+ "; }
 .bd-later[open] summary::before { content: "− "; }
-.bd-later ul { list-style: none; padding: 0; margin: 4px 0 0 4px; display: grid; gap: 5px; font-size: 13px; max-height: 360px; overflow: auto; }
-.bd-later li { display: flex; gap: 8px; align-items: baseline; cursor: grab; }
-.bd-later li .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.bd-later li .when { color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+.bd-later-cards { margin-top: 6px; max-height: 70vh; overflow: auto; }
 .bd-lnk { background: none; border: 0; padding: 0; color: var(--accent); font: 500 12.5px/1.3 var(--font); cursor: pointer; white-space: nowrap; }
 #propositions:not(:empty) { margin-top: 22px; }
 .bd-log { margin-top: 22px; padding: 14px 18px; }
@@ -1429,6 +1426,7 @@ a.pf-card.res-cours p { color: var(--accent); }
     <symbol id="i-course" viewBox="0 0 24 24"><path d="M3 6h7a3 3 0 0 1 3 3v11a2 2 0 0 0-2-2H3z"/><path d="M21 6h-7a3 3 0 0 0-3 3v11a2 2 0 0 1 2-2h8z"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
     <symbol id="i-chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
     <symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 2.5l8.2 4.75v9.5L12 21.5l-8.2-4.75v-9.5z"/><path d="M12 8v8M8.5 10l3.5-2 3.5 2"/></symbol>
     <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
@@ -1489,7 +1487,7 @@ a.pf-card.res-cours p { color: var(--accent); }
         <div class="bd-col-h"><h2>À faire</h2><span class="n" data-count></span></div>
         <div class="bd-cards"></div>
         <label class="bd-add"><span class="sr">Nouvelle tâche</span><input id="newtodo" placeholder="Ajouter une tâche · Projet — tâche, !! pour urgent" autocomplete="off"></label>
-        <details class="bd-later" id="bd-later"><summary></summary><ul></ul></details>
+        <details class="bd-later" id="bd-later"><summary></summary><div class="bd-cards bd-later-cards"></div></details>
       </div>
       <div class="bd-col" data-col="doing">
         <div class="bd-col-h"><h2>En cours</h2><span class="n" data-count></span></div>
@@ -1722,6 +1720,12 @@ function bdTask(t, col) {
   return `<li class="bd-it" draggable="true" data-t="${esc(t.t)}"${a ? ` data-agent="${esc(a.id)}"` : ''}>${box}
     <div class="body"><div class="tl"><span class="t">${esc(t.t)}</span>${icons}</div>${meta ? `<div class="bd-meta">${meta}</div>` : ''}${agTxt}${acts}${snz}</div></li>`;
 }
+// a postponed task: same row as on the cards above, with its return date and « Remonter »
+function bdLaterTask(t) {
+  const meta = [t.until ? `<span class="bd-tag">${t.until === 'unjour' ? 'un jour' : esc(bdWhen(t.until))}</span>` : '', t.p === 'h' ? '<span class="bd-tag due">urgent</span>' : ''].filter(Boolean).join('');
+  return `<li class="bd-it" draggable="true" data-t="${esc(t.t)}" data-later="1"><button class="bd-box" data-act="check" aria-label="Marquer comme faite" title="Marquer comme faite"><svg><use href="#i-check"/></svg></button>
+    <div class="body"><div class="tl"><span class="t">${esc(t.t)}</span><span class="bd-ibs"><button class="bd-ib" data-wake aria-label="Remonter dans À faire" title="Remonter dans À faire"><svg><use href="#i-up"/></svg></button></span></div>${meta ? `<div class="bd-meta">${meta}</div>` : ''}</div></li>`;
+}
 function renderBoard() {
   if (!bd) return;
   const r = bd.review;
@@ -1744,7 +1748,9 @@ function renderBoard() {
   const later = $('#bd-later');
   later.querySelector('summary').textContent = `Reportées et plus tard · ${bd.later.length}`;
   later.hidden = !bd.later.length;
-  later.querySelector('ul').innerHTML = bd.later.map(t => `<li draggable="true" data-t="${esc(t.t)}" data-later="1"><span class="t">${esc(t.t)}${t.s ? ` <small class="when">· ${esc(t.s)}</small>` : ''}</span>${t.until ? `<span class="when">${esc(bdWhen(t.until))}</span>` : ''}<button class="bd-lnk" data-wake>Remonter</button></li>`).join('');
+  later.querySelector('.bd-later-cards').innerHTML = (bd.laterCards ?? []).map(c => `<article class="bd-card" style="--pc:${bdColor(c.color)}">
+      <header class="bd-ch" draggable="true" data-proj="${esc(c.proj)}" title="Glisser dans une colonne pour remonter tout le projet"><h3>${esc(c.proj)}</h3><span class="cn">${c.tasks.length > 1 ? c.tasks.length : ''}</span></header>
+      <ul class="bd-its">${c.tasks.map(bdLaterTask).join('')}</ul></article>`).join('');
   bdJournal();
 }
 function bdJournal() {
@@ -1788,7 +1794,7 @@ let bdDrag = null;
 boardEl.addEventListener('dragstart', e => {
   const h = e.target.closest?.('.bd-ch'), it = !h && e.target.closest?.('.bd-it, .bd-later li');
   if (!h && !it) return;
-  const from = (h ?? it).closest('.bd-col').dataset.col;
+  const from = (h ?? it).closest('.bd-later') ? 'later' : (h ?? it).closest('.bd-col').dataset.col;
   bdDrag = h ? { tasks: [...h.closest('.bd-card').querySelectorAll('.bd-it')].map(x => x.dataset.t), from } : { tasks: [it.dataset.t], from };
   (h ? h.closest('.bd-card') : it).classList.add('dragging');
   e.dataTransfer.effectAllowed = 'move';
@@ -1801,7 +1807,7 @@ boardEl.addEventListener('drop', async e => {
   if (!c) return;
   e.preventDefault();
   const d = bdDrag; bdDrag = null; c.classList.remove('over');
-  if (d.from === c.dataset.col && !e.target.closest('.bd-later')) return;
+  if (d.from === 'later' ? !!e.target.closest('.bd-later') : d.from === c.dataset.col && !e.target.closest('.bd-later')) return;
   if (demoOn) { toast('Mode démo : rien n\'est enregistré'); return; }
   const [t, ...tasks] = d.tasks;
   const r = await bdPost('move', { t, tasks, to: c.dataset.col });
