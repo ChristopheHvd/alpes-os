@@ -64,10 +64,10 @@ dit où il en est, `npm run service:uninstall` revient au lancement à la main.
 
 ### Santé des apps (GitHub Actions)
 
-Outils › Santé des apps montre, pour chaque app suivie, le dernier contrôle « Santé prod » terminé
-sur `main` : vert s'il a réussi, rouge sinon, sa date et un lien vers le log. Un contrôle rouge, ou
-aucun contrôle depuis plus de 26 h, s'affiche aussi en tête d'Aujourd'hui. GitHub est relu au plus
-toutes les 5 minutes (Vérifier force la relecture).
+L'encart « Health Check Apps », en haut à droite d'Aujourd'hui, montre pour chaque app suivie le
+dernier contrôle « Santé prod » terminé sur `main` : point vert s'il a réussi, rouge sinon, son heure,
+et la ligne ouvre le log. Une étiquette orange signale l'absence de contrôle depuis plus de 26 h.
+GitHub est relu au plus toutes les 5 minutes.
 
 Liste des apps : `config/sante.json` (créé depuis `config/sante.example.json` au premier
 démarrage, relu à chaque affichage, sans redémarrage). `workflow` accepte le nom affiché sur

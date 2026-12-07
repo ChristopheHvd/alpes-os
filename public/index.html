@@ -110,24 +110,21 @@ button, input, textarea, select { font-family: inherit; }
 #apps, #decks { display: flex; flex-direction: column; gap: 10px; }
 
 /* ---------- santé des apps: last « Santé prod » run of each app (Outils, alert on Aujourd'hui) ---------- */
-#sante { display: flex; flex-direction: column; gap: 2px; }
-.sa-it { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 3px 10px; padding: 8px 4px; border-radius: 6px; }
-.sa-it .dot { align-self: center; width: 9px; height: 9px; }
+.td-top { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
+.td-top > .finband { flex: 1 1 640px; }
+.hc { flex: 0 1 240px; min-width: 200px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.hc h2 { margin: 0; font: 600 13px/1.2 var(--font); color: var(--ink-2); }
+#sante { display: flex; flex-direction: column; gap: 2px; margin: 0 -6px; }
+.sa-it { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 8px; padding: 5px 6px; border-radius: 6px; color: var(--ink); text-decoration: none; }
+a.sa-it:hover { background: var(--sunken); }
+.sa-it .dot { width: 8px; height: 8px; }
 .sa-it .dot.ok { background: var(--good); } .sa-it .dot.echec { background: var(--crit); } .sa-it .dot.inconnu { background: transparent; border: 1.5px solid var(--ink-3); }
-.sa-it b { font: 500 13.5px/1.3 var(--font); color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sa-it .sa-sub { grid-column: 2 / -1; font: 400 12.5px/1.4 var(--font); color: var(--ink-2); }
-.sa-it .sa-sub strong { font-weight: 600; }
-.sa-it .sa-sub strong.ok { color: var(--good-deep); } .sa-it .sa-sub strong.echec { color: var(--crit); }
+.sa-it b { font: 500 13.5px/1.3 var(--font); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sa-it .sa-when { font: 400 12px/1.3 var(--font); color: var(--ink-3); white-space: nowrap; }
+.sa-it .sa-when.echec { color: var(--crit); font-weight: 600; }
 .sa-it .tag.acc, .sa-it .sa-err { grid-column: 2 / -1; justify-self: start; }
-.sa-err { font: 400 12px/1.4 var(--font); color: var(--ink-2); }
-.sa-help { font: 400 12.5px/1.5 var(--font); color: var(--ink-2); margin: 4px; }
-.sa-help code { font-family: var(--mono); font-size: 11.5px; background: var(--sunken); padding: 1px 4px; border-radius: 4px; }
-#sante-alerte:empty { display: none; }
-#sante-alerte { margin: 16px 0 0; display: flex; flex-direction: column; gap: 8px; }
-.sa-alert { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 11px 16px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-deep); font: 500 13.5px/1.4 var(--font); }
-.sa-alert svg { width: 16px; height: 16px; stroke: var(--accent-deep); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
-.sa-alert span { flex: 1 1 auto; min-width: 0; }
-.sa-alert a { color: var(--accent-deep); font-weight: 600; white-space: nowrap; }
+.sa-err { font: 400 11.5px/1.4 var(--font); color: var(--ink-2); }
+@media (max-width: 900px) { .hc { flex-basis: 100%; } }
 
 /* ---------- connexions: partner OSes through the agents relay (Outils) ---------- */
 #cx-tool { display: flex; flex-direction: column; gap: 2px; }
@@ -1556,7 +1553,6 @@ a.pf-card.res-cours p { color: var(--accent); }
     <symbol id="i-post" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 11v6M8 7.5v.01M12 17v-6M12 13.5a2.5 2.5 0 0 1 5 0V17"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11"/></symbol>
-    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
   </defs>
 </svg>
@@ -1584,12 +1580,14 @@ a.pf-card.res-cours p { color: var(--accent); }
 </div>
 
 <main class="view page" data-view="today">
+  <div class="td-top">
   <section class="pane finband" aria-labelledby="fb-h">
     <div class="fb-title"><svg><use href="#i-euro"/></svg><h2 id="fb-h">Finances</h2><span class="tag acc" id="fb-demo" hidden>fictives</span></div>
     <div class="fb-kpis" id="finw"><span class="lbl">Chargement…</span></div>
     <a class="more" href="#finances">Voir la projection →</a>
   </section>
-  <div id="sante-alerte"></div>
+  <section class="pane hc" aria-labelledby="hc-h"><h2 id="hc-h">Health Check Apps</h2><div id="sante"><span class="lbl">Chargement…</span></div></section>
+  </div>
   <section class="bd-wrap" aria-labelledby="h-today">
     <div class="bd-head">
       <div><p id="today"></p><h1 id="h-today">Aujourd'hui</h1></div>
@@ -1652,7 +1650,6 @@ a.pf-card.res-cours p { color: var(--accent); }
 <main class="view page" data-view="outils" hidden>
   <h1 class="ptitle">Outils</h1>
   <div class="tools">
-    <section class="pane gl" aria-labelledby="h-sante"><div class="gl-head"><svg><use href="#i-pulse"/></svg><h2 id="h-sante">Santé des apps</h2><span class="sp"></span><button class="btn sm" id="sante-run" title="Relire le dernier contrôle sur GitHub">Vérifier</button></div><div id="sante"><span class="lbl">Chargement…</span></div></section>
     <section class="pane gl" aria-labelledby="h-apps"><div class="gl-head"><svg><use href="#i-grid"/></svg><h2 id="h-apps">Micro apps</h2></div><div id="apps"></div></section>
     <section class="pane gl" aria-labelledby="h-decks"><div class="gl-head"><svg><use href="#i-course"/></svg><h2 id="h-decks">Supports de formation</h2></div><div id="decks"></div></section>
     <section class="pane gl" aria-labelledby="h-cx"><div class="gl-head"><svg><use href="#i-link"/></svg><h2 id="h-cx">Connexions</h2><span class="sp"></span><a class="more" href="#connexions">Ouvrir →</a></div><div id="cx-tool"><span class="lbl">Chargement…</span></div></section>
@@ -6100,29 +6097,21 @@ const saLate = a => `Aucun contrôle depuis ${a.ageHeures} h`;
 function renderSante() {
   const el = $('#sante');
   if (!sante) { el.innerHTML = '<span class="lbl">Lecture impossible pour l’instant.</span>'; return; }
-  const help = !sante.acces ? `<p class="sa-help">Accès GitHub à configurer : un jeton en lecture seule dans <code>credentials/github-sante.json</code>, voir le README.</p>` : '';
-  const err = sante.erreur ? `<p class="sa-help">${esc(sante.erreur)}</p>` : '';
-  el.innerHTML = help + err + (sante.apps.map(a => {
-    const log = a.url ? `<a class="more" href="${esc(a.url)}" target="_blank" rel="noopener">Voir le log →</a>` : '<span></span>';
-    const sub = a.quand ? `<strong class="${a.etat}">${esc(a.libelle)}</strong> · contrôle ${saQuand(a.quand)}` : esc(a.libelle);
-    return `<div class="sa-it"><i class="dot ${a.etat}" aria-hidden="true"></i><b>${esc(a.name)}</b>${log}<span class="sa-sub">${sub}</span>`
+  if (!sante.acces) { el.innerHTML = '<span class="sa-err">Accès GitHub à configurer (voir le README).</span>'; return; }
+  // one line per app: the whole line opens the log of its last check
+  el.innerHTML = (sante.erreur ? `<span class="sa-err">${esc(sante.erreur)}</span>` : '') + (sante.apps.map(a => {
+    const when = a.quand ? (a.etat === 'echec' ? esc(a.libelle) : saQuand(a.quand).replace(/^aujourd’hui à /, '')) : '';
+    const inner = `<i class="dot ${a.etat}" aria-hidden="true"></i><b>${esc(a.name)}</b><span class="sa-when ${a.etat}">${when}</span>`
       + (a.perime ? `<span class="tag acc">${saLate(a)}</span>` : '')
-      + (a.erreur ? `<span class="sa-err">${esc(a.erreur)}</span>` : '') + '</div>';
-  }).join('') || (sante.acces ? '<span class="lbl">Aucune app suivie : ajoute-la dans config/sante.json.</span>' : ''));
-  // Aujourd'hui only shows what needs a look: a red check or one that has stopped running
-  const alertes = sante.apps.filter(a => a.quand && (a.etat === 'echec' || a.perime));
-  $('#sante-alerte').innerHTML = alertes.map(a => `<div class="sa-alert" role="status"><svg><use href="#i-pulse"/></svg><span>${esc(a.name)} : ${a.etat === 'echec' ? `contrôle de prod ${esc(a.libelle.toLowerCase())}, ${saQuand(a.quand)}` : `${saLate(a).toLowerCase()}, le contrôle quotidien ne tourne plus`}</span><a href="${esc(a.url)}" target="_blank" rel="noopener">Voir le log →</a></div>`).join('');
+      + (a.erreur ? `<span class="sa-err">${esc(a.erreur)}</span>` : '');
+    const title = a.quand ? `${a.libelle}, contrôle ${saQuand(a.quand)}. Ouvrir le log` : a.libelle;
+    return a.url ? `<a class="sa-it" href="${esc(a.url)}" target="_blank" rel="noopener" title="${esc(title)}">${inner}</a>` : `<div class="sa-it">${inner}</div>`;
+  }).join('') || '<span class="lbl">Aucune app suivie (config/sante.json).</span>');
 }
 async function loadSante(force) {
   try { sante = await api(`/api/sante${force ? '?force=1' : ''}`); if (sante.error) sante = null; } catch (e) { sante = null; }
   renderSante();
 }
-$('#sante-run').onclick = async e => {
-  const b = e.currentTarget; b.disabled = true;
-  await loadSante(true);
-  b.disabled = false;
-  if (sante?.apps.every(a => !a.erreur)) pulse($('#sante'));
-};
 
 /* ---------- shell: tabs routed by the hash, the assistant one keystroke away ---------- */
 const TAB_OF = { projets: 'projets', portefeuille: 'projets', finances: 'finances', crm: 'crm', prospection: 'prospection', echanges: 'echanges', linkedin: 'linkedin', 'second-brain': 'brain', outils: 'outils', reglages: 'reglages', connexions: 'outils' };
