@@ -440,14 +440,14 @@ button.cx-chip:hover { border-color: var(--ink-3); }
 .bd-later summary::before { content: "+ "; }
 .bd-later[open] summary::before { content: "− "; }
 .bd-later-cards { margin-top: 6px; max-height: 70vh; overflow: auto; }
-.bd-later .bd-ch { align-items: center; cursor: pointer; user-select: none; }
-.bd-later .bd-ch:hover h3 { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.bd-card.can-fold .bd-ch { align-items: center; cursor: pointer; user-select: none; }
+.bd-card.can-fold .bd-ch:hover h3 { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .bd-fold { margin-left: auto; flex-shrink: 0; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--ink-3); cursor: pointer; transition: transform var(--t-press) var(--ease-out); }
 .bd-fold:hover { background: var(--sunken); color: var(--ink); }
 .bd-fold:active { transform: scale(.97); }
 .bd-fold svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transform: rotate(-90deg); transition: transform 200ms var(--ease-in-out); }
 .bd-card:not(.shut) .bd-fold svg { transform: none; }
-.bd-later .bd-sum { margin: -2px 12px 10px 29px; font-size: 12.5px; color: var(--ink-3); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.bd-sum { margin: -2px 12px 10px 29px; font-size: 12.5px; color: var(--ink-3); display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .bd-card.shut .bd-its, .bd-card:not(.shut) .bd-sum { display: none; }
 .bd-lnk { background: none; border: 0; padding: 0; color: var(--accent); font: 500 12.5px/1.3 var(--font); cursor: pointer; white-space: nowrap; }
 #propositions:not(:empty) { margin-top: 22px; }
@@ -1898,17 +1898,36 @@ function bdTask(t, col) {
   return `<li class="bd-it" draggable="true" data-t="${esc(t.t)}"${a ? ` data-agent="${esc(a.id)}"` : ''}>${box}
     <div class="body"><div class="tl"><span class="t">${esc(t.t)}</span>${icons}</div>${meta ? `<div class="bd-meta">${meta}</div>` : ''}${agTxt}${acts}${snz}</div></li>`;
 }
-// postponed groups stay folded into one card (title, count, next return) until opened; the choice is kept per project
-const bdLaterOpen = new Set((() => { try { return JSON.parse(localStorage.getItem('bd-later-open') || '[]'); } catch { return []; } })());
-function bdLaterSum(tasks) {
-  const dates = tasks.map(t => t.until).filter(u => u && u !== 'unjour').sort(), urg = tasks.filter(t => t.p === 'h').length;
-  const parts = [dates.length ? `prochaine le ${esc(bdWhen(dates[0]))}` : 'sans date', urg ? `<span class="bd-tag due">${urg > 1 ? `${urg} urgentes` : 'urgente'}</span>` : ''].filter(Boolean);
-  return `<p class="bd-sum">${parts.join('<span aria-hidden="true">·</span>')}</p>`;
+// A card holding several tasks of one client or project folds into one line (title, count,
+// what matters). Postponed cards start folded and remember the ones opened; the cards of
+// À faire, En cours and Fait start open and remember the ones folded, per column.
+const bdStore = (k, v) => { try { localStorage.setItem(k, JSON.stringify([...v])); } catch { /* private mode */ } };
+const bdLoad = k => new Set((() => { try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch { return []; } })());
+const bdLaterOpen = bdLoad('bd-later-open'), bdShut = bdLoad('bd-shut');
+const bdIsShut = (col, proj) => col === 'later' ? !bdLaterOpen.has(proj) : bdShut.has(`${col}|${proj}`);
+function bdSum(tasks, col) {
+  const urg = col === 'done' ? 0 : tasks.filter(t => t.p === 'h').length, dates = tasks.map(t => t.until).filter(u => u && u !== 'unjour').sort();
+  const ags = col === 'doing' ? tasks.filter(t => t.agent) : [], ask = ags.filter(t => t.agent.statut === 'bloque').length;
+  const parts = [
+    col === 'later' ? (dates.length ? `prochaine le ${esc(bdWhen(dates[0]))}` : 'sans date') : '',
+    col === 'done' && tasks.some(t => t.date) ? `dernière le ${esc(bdDay(tasks.map(t => t.date).filter(Boolean).sort().at(-1)))}` : '',
+    ags.length ? `${ags.length} avec un agent` : '',
+    ask ? `<span class="bd-tag due">${ask > 1 ? `${ask} questions` : 'une question'}</span>` : '',
+    urg ? `<span class="bd-tag due">${urg > 1 ? `${urg} urgentes` : 'urgente'}</span>` : '',
+  ].filter(Boolean);
+  return parts.length ? `<p class="bd-sum">${parts.join('<span aria-hidden="true">·</span>')}</p>` : '';
 }
-function bdLaterFold(card) {
-  const proj = card.querySelector('.bd-ch').dataset.proj, shut = card.classList.toggle('shut'), btn = card.querySelector('[data-fold]');
-  shut ? bdLaterOpen.delete(proj) : bdLaterOpen.add(proj);
-  try { localStorage.setItem('bd-later-open', JSON.stringify([...bdLaterOpen])); } catch { /* private mode */ }
+// one card: its header folds it when it holds more than one task
+function bdCard(c, col, cls, title, task) {
+  const many = c.tasks.length > 1, shut = many && bdIsShut(col, c.proj);
+  return `<article class="bd-card${cls}${many ? ' can-fold' : ''}${shut ? ' shut' : ''}" data-col="${col}" style="--pc:${bdColor(c.color)}">
+    <header class="bd-ch" draggable="true" data-proj="${esc(c.proj)}" title="${title}"><h3>${esc(c.proj)}</h3><span class="cn">${many ? c.tasks.length : ''}</span>${many ? `<button class="bd-fold" data-fold aria-expanded="${!shut}" aria-label="${shut ? 'Déplier' : 'Replier'} ${esc(c.proj)}"><svg><use href="#i-chev"/></svg></button>` : ''}</header>
+    ${many ? bdSum(c.tasks, col) : ''}<ul class="bd-its">${c.tasks.map(task).join('')}</ul></article>`;
+}
+function bdFold(card) {
+  const col = card.dataset.col, proj = card.querySelector('.bd-ch').dataset.proj, shut = card.classList.toggle('shut'), btn = card.querySelector('[data-fold]');
+  if (col === 'later') { shut ? bdLaterOpen.delete(proj) : bdLaterOpen.add(proj); bdStore('bd-later-open', bdLaterOpen); }
+  else { shut ? bdShut.add(`${col}|${proj}`) : bdShut.delete(`${col}|${proj}`); bdStore('bd-shut', bdShut); }
   btn.setAttribute('aria-expanded', !shut); btn.setAttribute('aria-label', `${shut ? 'Déplier' : 'Replier'} ${proj}`);
   if (!shut) stagger(card.querySelectorAll('.bd-it'));
 }
@@ -1941,9 +1960,7 @@ function renderBoard() {
   for (const k of ['todo', 'doing', 'done']) {
     const col = document.querySelector(`.bd-col[data-col="${k}"]`), cards = bd.cols[k];
     const shown = bdAll[k] ? cards : cards.slice(0, BD_MAX);
-    col.querySelector('.bd-cards').innerHTML = shown.length ? shown.map(c => `<article class="bd-card${k === 'done' ? ' done' : ''}" style="--pc:${bdColor(c.color)}">
-        <header class="bd-ch" draggable="true" data-proj="${esc(c.proj)}" title="Glisser pour déplacer tout le projet"><h3>${esc(c.proj)}</h3><span class="cn">${c.tasks.length > 1 ? c.tasks.length : ''}</span></header>
-        <ul class="bd-its">${c.tasks.map(t => bdTask(t, k)).join('')}</ul></article>`).join('')
+    col.querySelector('.bd-cards').innerHTML = shown.length ? shown.map(c => bdCard(c, k, k === 'done' ? ' done' : '', 'Glisser pour déplacer tout le projet', t => bdTask(t, k))).join('')
       : `<p class="bd-empty">${k === 'todo' ? 'Rien à faire aujourd\'hui.' : k === 'doing' ? 'Rien en cours.' : 'Rien de coché cette semaine.'}</p>`;
     col.querySelector('[data-count]').textContent = cards.reduce((n, c) => n + c.tasks.length, 0) || '';
     const h = col.querySelector('.bd-col-h');
@@ -1955,12 +1972,7 @@ function renderBoard() {
   const later = $('#bd-later');
   later.querySelector('summary').textContent = `Reportées et plus tard · ${bd.later.length}`;
   later.hidden = !bd.later.length;
-  later.querySelector('.bd-later-cards').innerHTML = (bd.laterCards ?? []).map(c => {
-    const many = c.tasks.length > 1, shut = many && !bdLaterOpen.has(c.proj);
-    return `<article class="bd-card${shut ? ' shut' : ''}" style="--pc:${bdColor(c.color)}">
-      <header class="bd-ch" draggable="true" data-proj="${esc(c.proj)}" title="Glisser dans une colonne pour remonter tout le projet"><h3>${esc(c.proj)}</h3><span class="cn">${many ? c.tasks.length : ''}</span>${many ? `<button class="bd-fold" data-fold aria-expanded="${!shut}" aria-label="${shut ? 'Déplier' : 'Replier'} ${esc(c.proj)}"><svg><use href="#i-chev"/></svg></button>` : ''}</header>
-      ${many ? bdLaterSum(c.tasks) : ''}<ul class="bd-its">${c.tasks.map(bdLaterTask).join('')}</ul></article>`;
-  }).join('');
+  later.querySelector('.bd-later-cards').innerHTML = (bd.laterCards ?? []).map(c => bdCard(c, 'later', '', 'Glisser dans une colonne pour remonter tout le projet', bdLaterTask)).join('');
   bdJournal();
 }
 function bdJournal() {
@@ -1977,8 +1989,8 @@ function bdJournal() {
 }
 const boardEl = $('#board');
 boardEl.addEventListener('click', async e => {
-  const fh = e.target.closest('.bd-later .bd-ch');
-  if (fh && fh.querySelector('[data-fold]')) { bdLaterFold(fh.closest('.bd-card')); return; }
+  const fh = e.target.closest('.bd-card.can-fold .bd-ch');
+  if (fh) { bdFold(fh.closest('.bd-card')); return; }
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.all) { bdAll[b.dataset.all] = !bdAll[b.dataset.all]; renderBoard(); return; }
