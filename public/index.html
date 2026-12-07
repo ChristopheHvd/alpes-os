@@ -390,6 +390,7 @@ button.cx-chip:hover { border-color: var(--ink-3); }
 .bd-box:hover { border-color: var(--good); }
 .bd-box.on { background: color-mix(in srgb, var(--good) 14%, var(--surface)); border-color: transparent; color: var(--good); }
 .bd-box svg { width: 11px; height: 11px; stroke: currentColor; fill: none; stroke-width: 2.4; }
+.bd-it.pend .tl .t { color: var(--ink-3); text-decoration: line-through; text-decoration-thickness: 1px; transition: color var(--t-in) var(--ease-out); }
 .bd-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--ink-3); }
 .bd-tag { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border-radius: 5px; border: 1px solid var(--line); color: var(--ink-2); font-weight: 500; font-size: 12px; white-space: nowrap; }
 .bd-tag.due { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
@@ -1891,10 +1892,23 @@ function bdLaterFold(card) {
   btn.setAttribute('aria-expanded', !shut); btn.setAttribute('aria-label', `${shut ? 'Déplier' : 'Replier'} ${proj}`);
   if (!shut) stagger(card.querySelectorAll('.bd-it'));
 }
+// ticks in « Reportées et plus tard » wait: the cards only reorganise 6 s after the last tick
+// (longer while the pointer stays on the list), so several can be ticked in a row; a second click cancels
+const bdPend = new Set(), BD_PEND_MS = 6000;
+let bdPendTimer = null;
+function bdPendArm(ms = BD_PEND_MS) { clearTimeout(bdPendTimer); bdPendTimer = bdPend.size ? setTimeout(bdPendFlush, ms) : null; }
+async function bdPendFlush() {
+  if (!bdPend.size) return;
+  if ($('#bd-later').matches(':hover')) return bdPendArm(2000);
+  const tasks = [...bdPend]; bdPend.clear(); bdPendTimer = null;
+  if (await bdPost('move', { tasks, to: 'done' })) toast(tasks.length > 1 ? `${tasks.length} tâches faites` : 'Faite');
+}
+addEventListener('pagehide', () => { if (bdPend.size) navigator.sendBeacon('/api/board/move', new Blob([JSON.stringify({ tasks: [...bdPend], to: 'done' })], { type: 'application/json' })); });
 // a postponed task: same row as on the cards above, with its return date and « Remonter »
 function bdLaterTask(t) {
   const meta = [t.until ? `<span class="bd-tag">${t.until === 'unjour' ? 'un jour' : esc(bdWhen(t.until))}</span>` : '', t.p === 'h' ? '<span class="bd-tag due">urgent</span>' : ''].filter(Boolean).join('');
-  return `<li class="bd-it" draggable="true" data-t="${esc(t.t)}" data-later="1"><button class="bd-box" data-act="check" aria-label="Marquer comme faite" title="Marquer comme faite"><svg><use href="#i-check"/></svg></button>
+  const p = bdPend.has(t.t);
+  return `<li class="bd-it${p ? ' pend' : ''}" draggable="true" data-t="${esc(t.t)}" data-later="1"><button class="bd-box${p ? ' on' : ''}" data-act="check" aria-pressed="${p}" aria-label="${p ? 'Annuler' : 'Marquer comme faite'}" title="${p ? 'Annuler' : 'Marquer comme faite'}"><svg><use href="#i-check"/></svg></button>
     <div class="body"><div class="tl"><span class="t">${esc(t.t)}</span><span class="bd-ibs"><button class="bd-ib" data-wake aria-label="Remonter dans À faire" title="Remonter dans À faire"><svg><use href="#i-up"/></svg></button></span></div>${meta ? `<div class="bd-meta">${meta}</div>` : ''}</div></li>`;
 }
 function renderBoard() {
@@ -1953,6 +1967,13 @@ boardEl.addEventListener('click', async e => {
   const t = it.dataset.t, task = Object.values(bd.cols).flat().flatMap(c => c.tasks.map(x => ({ ...x, s: x.s || '' }))).find(x => x.t === t);
   if (demoOn) { toast('Mode démo : rien n\'est enregistré'); return; }
   const act = b.dataset.act;
+  if (act === 'check' && it.dataset.later) {
+    const on = !bdPend.has(t); on ? bdPend.add(t) : bdPend.delete(t);
+    it.classList.toggle('pend', on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    b.title = b.ariaLabel = on ? 'Annuler' : 'Marquer comme faite';
+    if (on) pulse(b);
+    bdPendArm(); return;
+  }
   if (act === 'check') { if (await bdPost('move', { t, to: 'done' })) toast(it.dataset.agent ? 'Faite, agent arrêté' : 'Faite'); }
   else if (act === 'reopen') bdPost('move', { t, to: 'todo' });
   else if (act === 'launch') { if (task) { await dgDelegate(task); loadBoard(); } }
