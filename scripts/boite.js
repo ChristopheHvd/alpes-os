@@ -1,7 +1,11 @@
 #!/usr/bin/env node
-// Read-only access to the professional mailbox and calendars, for Claude sessions on
-// the Mac (skills « email » and « calendrier »). Uses AlpesOS's own credentials in
-// credentials/ and config/config.json; never prints a token, never sends or writes.
+// Read-only access to the professional mailbox and calendars, straight through
+// Infomaniak's API, for any agent (Claude, Codex, a script): no MCP server.
+// Token, first found: env INFOMANIAK_TOKEN (mail) / INFOMANIAK_CALENDAR_TOKEN
+// (calendar, else INFOMANIAK_TOKEN), then ~/.config/alpesia/infomaniak.json
+// ({ "token", "calendarToken"? }), then AlpesOS's credentials/. Mailbox: env
+// INFOMANIAK_MAILBOX, else config/config.json mail.mailbox, else christophe@alpes-ia.fr.
+// Never prints a token, never sends or writes.
 //
 //   node scripts/boite.js comptes
 //   node scripts/boite.js mail recents [--jours 7] [--max 60]
@@ -11,6 +15,7 @@
 //
 // Output: JSON on stdout. Errors: JSON { erreur } on stdout, exit code 1.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeMail } from '../lib/mail.js';
@@ -22,6 +27,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CRED = path.join(ROOT, 'credentials');
 const cfg = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'config.json'), 'utf8')); } catch { return {}; } })();
 const mailCfg = { folder: 'INBOX', ...(cfg.mail ?? {}) };
+mailCfg.mailbox = process.env.INFOMANIAK_MAILBOX || mailCfg.mailbox || 'christophe@alpes-ia.fr';
+const home = (() => { try { return JSON.parse(fs.readFileSync(path.join(os.homedir(), '.config', 'alpesia', 'infomaniak.json'), 'utf8')); } catch { return {}; } })();
+const mailToken = process.env.INFOMANIAK_TOKEN || home.token || null;
+const calToken = process.env.INFOMANIAK_CALENDAR_TOKEN || home.calendarToken || process.env.INFOMANIAK_TOKEN || home.token || null;
+const source = (given, file) => given ? 'env ou ~/.config/alpesia' : fs.existsSync(path.join(CRED, file)) ? `alpes-os/credentials/${file}` : null;
 
 const args = process.argv.slice(2);
 const flag = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : def; };
@@ -31,18 +41,17 @@ const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[
 const out = x => { process.stdout.write(JSON.stringify(x, null, 2) + '\n'); };
 const fail = e => { out({ erreur: e?.message ?? String(e) }); process.exit(1); };
 
-const mail = () => makeMail(CRED, { mailbox: mailCfg.mailbox, fromName: mailCfg.fromName, folder: mailCfg.folder });
-const has = f => fs.existsSync(path.join(CRED, f));
+const mail = () => makeMail(CRED, { mailbox: mailCfg.mailbox, fromName: mailCfg.fromName, folder: mailCfg.folder, token: mailToken });
 
 async function agenda({ jours, passe }) {
   const events = [], erreurs = [];
   const inf = makeInfomaniakCalendar(path.join(CRED, 'infomaniak-calendar.json'), {
-    selfAddresses: [mailCfg.mailbox, ...(cfg.calendar?.selfAddresses ?? [])],
+    selfAddresses: [mailCfg.mailbox, ...(cfg.calendar?.selfAddresses ?? [])], token: calToken,
   });
   if (inf.actif()) {
     try { events.push(...(await inf.events({ pastDays: passe, days: jours })).map(e => ({ source: 'pro (Infomaniak)', ...e }))); }
     catch (e) { erreurs.push(e.message); }
-  } else erreurs.push('agenda pro : credentials/infomaniak-calendar.json absent');
+  } else erreurs.push('agenda pro : aucun jeton (INFOMANIAK_CALENDAR_TOKEN, ~/.config/alpesia/infomaniak.json ou credentials/infomaniak-calendar.json)');
   const google = makeGoogle(CRED, cfg.port ?? 4545);
   if (google.status().hasCalendar) {
     try {
@@ -61,10 +70,10 @@ try {
   const [cmd, sub, ...rest] = positional;
   if (cmd === 'comptes') {
     out({
-      mail_pro: { boite: mailCfg.mailbox ?? null, jeton: has('infomaniak.json') },
-      agenda_pro: { jeton: has('infomaniak-calendar.json') },
+      mail_pro: { boite: mailCfg.mailbox, jeton: source(mailToken, 'infomaniak.json') },
+      agenda_pro: { jeton: source(calToken, 'infomaniak-calendar.json') },
       agenda_google_alpesos: { autorise: makeGoogle(CRED, cfg.port ?? 4545).status().hasCalendar, agendas: cfg.calendar?.calendars ?? ['primary'] },
-      perso: 'Gmail et Google Calendar passent par les connecteurs Claude (havard.christophe@gmail.com)',
+      perso: 'Gmail et Google Calendar perso (havard.christophe@gmail.com) : connecteurs Google de l’agent ; l’agenda Google est aussi lu ici si AlpesOS a l’autorisation',
     });
   } else if (cmd === 'mail' && sub === 'recents') {
     out(await mail().recent({ days: num('jours', 7), max: num('max', 60) }));

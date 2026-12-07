@@ -102,15 +102,20 @@ L'envoi (`mail.send`, pour la prospection) exige une confirmation de l'appelant,
 en texte brut sans pixel de suivi, plafonné à `mail.dailyCap` envois par jour (15 par
 défaut), et refuse toute adresse qui a rebondi (`output/mail-sent.json`).
 
-### Mails et agendas pour les sessions Claude
+### Mails et agendas pour les agents
 
-`node scripts/boite.js` donne aux sessions Claude du Mac (skills « email » et
-« calendrier ») une lecture seule de la boîte pro et des agendas, avec les jetons déjà
-présents dans `credentials/` : `comptes`, `mail recents`, `mail cherche <texte>`,
-`mail lire <fil>`, `agenda`. Sortie JSON, aucun jeton affiché, aucun envoi. Le perso
-(Gmail, Google Calendar) passe par les connecteurs Claude ; l'agenda pro y est aussi
-visible, importé dans Google sous le nom « AlpesIA » (rafraîchi par Google avec
-quelques heures de retard).
+`node scripts/boite.js` donne à n'importe quel agent (Claude, Codex, un script) une
+lecture seule de la boîte pro et de l'agenda pro, en appel direct à l'API Infomaniak,
+sans serveur MCP : `comptes`, `mail recents`, `mail cherche <texte>`, `mail lire <fil>`,
+`agenda`. Sortie JSON, aucun jeton affiché, aucun envoi.
+
+Jeton, premier trouvé : variables `INFOMANIAK_TOKEN` (scope `mail`) et
+`INFOMANIAK_CALENDAR_TOKEN` (scope `workspace:calendar`, sinon `INFOMANIAK_TOKEN`), puis
+`~/.config/alpesia/infomaniak.json` (`{ "token": "…", "calendarToken": "…" }`), puis
+`credentials/` d'AlpesOS. Un seul jeton avec les deux scopes suffit.
+
+L'agenda pro est aussi importé dans le Google perso sous le nom « AlpesIA » (rafraîchi
+par Google avec quelques heures de retard).
 
 ### Google Calendar
 
@@ -209,7 +214,7 @@ lib/projects.js      projets au long cours
 lib/runs.js          exécutions headless et leur historique
 lib/routines.js      plage horaire des routines automatiques
 lib/maj.js           mise à jour au démarrage, avec retour à la version précédente
-scripts/boite.js     lecture seule mails et agendas pour les sessions Claude
+scripts/boite.js     lecture seule mails et agenda pro (API Infomaniak) pour les agents
 scripts/service.js   service launchd : installation, redémarrage, état
 lib/partenaires.js   connexions aux OS partenaires : missions, messages et suivi commercial par le relais d'agents
 lib/suivi.js         copie du suivi commercial d'un partenaire (profil crm/1) et ses modifications
