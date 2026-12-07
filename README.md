@@ -62,6 +62,34 @@ signale une nouvelle version sur GitHub et redémarre le service pour l'applique
 `npm run restart` redémarre le service (mise à jour comprise), `npm run service:status`
 dit où il en est, `npm run service:uninstall` revient au lancement à la main.
 
+### Santé des apps (GitHub Actions)
+
+Outils › Santé des apps montre, pour chaque app suivie, le dernier contrôle « Santé prod » terminé
+sur `main` : vert s'il a réussi, rouge sinon, sa date et un lien vers le log. Un contrôle rouge, ou
+aucun contrôle depuis plus de 26 h, s'affiche aussi en tête d'Aujourd'hui. GitHub est relu au plus
+toutes les 5 minutes (Vérifier force la relecture).
+
+Liste des apps : `config/sante.json` (créé depuis `config/sante.example.json` au premier
+démarrage, relu à chaque affichage, sans redémarrage). `workflow` accepte le nom affiché sur
+GitHub (« Santé prod ») ou le fichier (`sante-prod.yml`) ; `branch` vaut `main` par défaut ;
+`maxAgeHours` règle le seuil d'alerte.
+
+```json
+{ "maxAgeHours": 26, "apps": [
+  { "name": "Signature", "repo": "ChristopheHvd/signature-app", "workflow": "Santé prod" },
+  { "name": "Stratege Pharma", "repo": "ChristopheHvd/<repo>", "workflow": "Santé prod" }
+] }
+```
+
+Accès : un jeton GitHub dédié, en lecture seule, distinct du `GH_TOKEN` de Claude Code. Sur
+github.com › Settings › Developer settings › Personal access tokens › Fine-grained tokens ›
+Generate new token : propriétaire ChristopheHvd, « Only select repositories » (les dépôts
+suivis), permission de dépôt **Actions : Read-only** (Metadata : Read-only s'ajoute seul), rien
+d'autre. Le déposer dans `credentials/github-sante.json` : `{ "token": "github_pat_…" }`
+(`cp credentials/github-sante.example.json credentials/github-sante.json`). Pour suivre une
+nouvelle app, ajouter son dépôt au jeton (Edit › Repository access), puis la ligne dans
+`config/sante.json`.
+
 ### Boîte mail (Infomaniak)
 
 Créer un jeton API dans le Manager Infomaniak (page « Jetons API ») avec le scope `mail`,
