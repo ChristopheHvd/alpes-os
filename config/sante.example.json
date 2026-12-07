@@ -1,0 +1,11 @@
+{
+  "maxAgeHours": 26,
+  "apps": [
+    {
+      "name": "Signature",
+      "repo": "ChristopheHvd/signature-app",
+      "workflow": "Santé prod",
+      "branch": "main"
+    }
+  ]
+}

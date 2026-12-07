@@ -52,6 +52,7 @@ import { makePartenaires, evenementFait, deposerEvenement } from './lib/partenai
 import { makeEchanges } from './lib/partage.js';
 import { askClaude, fichesPartenaire, makeMemoire, makeSujets, reponseAgent, REPONSE_SCHEMA, REPONSE_SYSTEM, SUJETS_SCHEMA, SUJETS_SYSTEM } from './lib/echange.js';
 import { claudeActivity } from './lib/activity.js';
+import { makeSante } from './lib/sante.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 // Local config stays out of git: it holds real paths, identity and bank details.
@@ -976,6 +977,17 @@ const partenaires = makePartenaires({
 partenaires.demarrer();
 echanges.demarrer();
 const relaisErr = (res, e) => res.status(e.status >= 400 && e.status < 600 ? e.status : 502).json({ error: e.message });
+// Santé des apps: last « Santé prod » run of each app (config/sante.json), read-only token in
+// credentials/github-sante.json. ?force=1 skips the 5-minute cache (button « Vérifier »).
+try { loadConfig('sante'); } catch (e) { console.log(`Santé des apps : ${e.message}`); }
+const sante = makeSante({
+  configFile: path.join(ROOT, 'config', 'sante.json'), exampleFile: path.join(ROOT, 'config', 'sante.example.json'),
+  tokenFile: path.join(ROOT, 'credentials', 'github-sante.json'),
+});
+app.get('/api/sante', async (req, res) => {
+  try { res.json(await sante.etat({ force: req.query.force === '1' })); }
+  catch (e) { res.status(500).json({ error: e.message }); }
+});
 app.get('/api/connexions', (req, res) => res.json(partenaires.etat()));
 app.post('/api/connexions/invitations', async (req, res) => {
   try { res.json(await partenaires.inviter({ email: req.body?.email })); } catch (e) { relaisErr(res, e); }

@@ -11,6 +11,8 @@ config/config.json
 config/branding.json
 config/client-resources.json
 config/credo.md
+# Santé des apps: the apps whose « Santé prod » check is followed
+config/sante.json
 # Réglages screen: model, effort and prompt overrides, local to this machine
 config/reglages.json
 config/prompts/
