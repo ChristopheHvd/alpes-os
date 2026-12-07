@@ -1,0 +1,82 @@
+#!/usr/bin/env node
+// Read-only access to the professional mailbox and calendars, for Claude sessions on
+// the Mac (skills « email » and « calendrier »). Uses AlpesOS's own credentials in
+// credentials/ and config/config.json; never prints a token, never sends or writes.
+//
+//   node scripts/boite.js comptes
+//   node scripts/boite.js mail recents [--jours 7] [--max 60]
+//   node scripts/boite.js mail cherche <texte> [--jours 365] [--max 20] [--dossiers INBOX,SENT,ARCHIVE]
+//   node scripts/boite.js mail lire <fil> [--derniers 5] [--max-car 4000]
+//   node scripts/boite.js agenda [--jours 14] [--passe 0]
+//
+// Output: JSON on stdout. Errors: JSON { erreur } on stdout, exit code 1.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { makeMail } from '../lib/mail.js';
+import { makeInfomaniakCalendar } from '../lib/calendar-infomaniak.js';
+import { makeGoogle } from '../lib/google.js';
+import { makeCalendar } from '../lib/calendar.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CRED = path.join(ROOT, 'credentials');
+const cfg = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'config.json'), 'utf8')); } catch { return {}; } })();
+const mailCfg = { folder: 'INBOX', ...(cfg.mail ?? {}) };
+
+const args = process.argv.slice(2);
+const flag = (name, def) => { const i = args.indexOf(`--${name}`); return i >= 0 && args[i + 1] !== undefined ? args[i + 1] : def; };
+const num = (name, def) => { const n = Number(flag(name, def)); return Number.isFinite(n) ? n : def; };
+const positional = args.filter((a, i) => !a.startsWith('--') && !(i > 0 && args[i - 1].startsWith('--')));
+
+const out = x => { process.stdout.write(JSON.stringify(x, null, 2) + '\n'); };
+const fail = e => { out({ erreur: e?.message ?? String(e) }); process.exit(1); };
+
+const mail = () => makeMail(CRED, { mailbox: mailCfg.mailbox, fromName: mailCfg.fromName, folder: mailCfg.folder });
+const has = f => fs.existsSync(path.join(CRED, f));
+
+async function agenda({ jours, passe }) {
+  const events = [], erreurs = [];
+  const inf = makeInfomaniakCalendar(path.join(CRED, 'infomaniak-calendar.json'), {
+    selfAddresses: [mailCfg.mailbox, ...(cfg.calendar?.selfAddresses ?? [])],
+  });
+  if (inf.actif()) {
+    try { events.push(...(await inf.events({ pastDays: passe, days: jours })).map(e => ({ source: 'pro (Infomaniak)', ...e }))); }
+    catch (e) { erreurs.push(e.message); }
+  } else erreurs.push('agenda pro : credentials/infomaniak-calendar.json absent');
+  const google = makeGoogle(CRED, cfg.port ?? 4545);
+  if (google.status().hasCalendar) {
+    try {
+      const cal = makeCalendar(() => google.accessToken(), () => true, cfg.calendar ?? {});
+      const g = await cal.upcoming({ days: jours, pastDays: passe, max: 200 });
+      events.push(...g.events.map(e => ({ source: `perso (Google : ${e.calendar})`, ...e })));
+    } catch (e) { erreurs.push(`agenda Google : ${e.message.slice(0, 200)}`); }
+  } else erreurs.push('agenda Google : non autorisé dans AlpesOS (utiliser le connecteur Google Calendar)');
+  // the pro calendar is also imported into Google as « AlpesIA »: keep one copy
+  const seen = new Set();
+  const uniq = events.filter(e => { const k = `${String(e.title).trim().toLowerCase()}@${String(e.start).slice(0, 16)}`; return seen.has(k) ? false : (seen.add(k), true); });
+  return { fuseau: 'Europe/Paris', evenements: uniq.sort((a, b) => String(a.start).localeCompare(String(b.start))), ...(erreurs.length ? { erreurs } : {}) };
+}
+
+try {
+  const [cmd, sub, ...rest] = positional;
+  if (cmd === 'comptes') {
+    out({
+      mail_pro: { boite: mailCfg.mailbox ?? null, jeton: has('infomaniak.json') },
+      agenda_pro: { jeton: has('infomaniak-calendar.json') },
+      agenda_google_alpesos: { autorise: makeGoogle(CRED, cfg.port ?? 4545).status().hasCalendar, agendas: cfg.calendar?.calendars ?? ['primary'] },
+      perso: 'Gmail et Google Calendar passent par les connecteurs Claude (havard.christophe@gmail.com)',
+    });
+  } else if (cmd === 'mail' && sub === 'recents') {
+    out(await mail().recent({ days: num('jours', 7), max: num('max', 60) }));
+  } else if (cmd === 'mail' && sub === 'cherche') {
+    const folders = String(flag('dossiers', 'INBOX,SENT,ARCHIVE')).split(',').map(s => s.trim()).filter(Boolean);
+    out(await mail().search(rest.join(' '), { folders, days: num('jours', 365), max: num('max', 20) }));
+  } else if (cmd === 'mail' && sub === 'lire') {
+    if (!rest[0]) throw new Error('mail lire <fil> : identifiant de fil manquant (champ « fil » de mail cherche)');
+    out(await mail().threadText(rest[0], { last: num('derniers', 5), maxChars: num('max-car', 4000) }));
+  } else if (cmd === 'agenda') {
+    out(await agenda({ jours: num('jours', 14), passe: num('passe', 0) }));
+  } else {
+    throw new Error('usage : comptes | mail recents | mail cherche <texte> | mail lire <fil> | agenda (voir l’en-tête de scripts/boite.js)');
+  }
+} catch (e) { fail(e); }
