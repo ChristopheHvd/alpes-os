@@ -156,7 +156,6 @@ Sur un projet déployé avec Docker Compose :
   migrate …`), jamais `npx`/`node` sur l'hôte (pas de `node_modules` sur l'hôte).
 <!-- coding.md:end -->
 
-
 ## Sections propres au projet
 
 ### Interface, texte affiché et animation (obligatoire)
