@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getGraph, readNote } from './lib/brain.js';
-import { readTodo, writeTodo, completeCarried, addItem, tidyTodo, recentDone, snoozeTask, wakeTasks, setDone, taskKey } from './lib/todo.js';
+import { readTodo, writeTodo, completeCarried, addItem, tidyTodo, recentDone, snoozeTask, wakeTasks, setDone, setWip, taskKey } from './lib/todo.js';
 import { makeBoard, groupCards, pickWeekDay, dayShift, NO_PROJECT } from './lib/board.js';
 import { makeGoogle } from './lib/google.js';
 import { makeMail } from './lib/mail.js';
@@ -1429,7 +1429,7 @@ function boardView() {
   const aFaire = [], enCours = [];
   for (const i of open) {
     const d = agentFor(i.t, agents);
-    (d || board.isDoing(i.t) ? enCours : aFaire).push(task(i, { agent: agentView(d) }));
+    (d || board.isDoing(i.t) || i.wip ? enCours : aFaire).push(task(i, { agent: agentView(d) }));
   }
   for (const d of agents) {
     if (open.some(i => agentFor(i.t, agents) === d)) continue;
@@ -1475,7 +1475,7 @@ function moveTask(t, to) {
   }
   if (inLater) { wakeTasks(todoFile, [t]); board.unsnooze(t); }
   if (isDone) { setDone(todoFile, t, false); board.markDone(t, null); }
-  if (to === 'todo') closeAgentOf(t);
+  if (to === 'todo') { closeAgentOf(t); if (isOpen) setWip(todoFile, t, false); }
   board.setDoing(t, to === 'doing');
 }
 app.post('/api/board/move', (req, res) => {
