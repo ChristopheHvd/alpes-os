@@ -8,13 +8,6 @@ Ce fichier est la source unique des règles pour tout agent (Claude Code, Codex,
 `CLAUDE.md` ne fait qu'y renvoyer.
 
 <!-- coding.md:start (dernière synchro : 2026-12-07) -->
-> copie tel quel dans `AGENTS.md`, précédé du titre et de la description propres au
-> projet et suivi de ses sections propres (voir « Sections propres au projet »).
-> `CLAUDE.md` contient une seule ligne : `@AGENTS.md`.
->
-> Le dépôt doit se suffire à lui-même : l'`AGENTS.md` généré contient les règles en
-> clair, il ne renvoie pas vers le second-brain (la CI et les autres agents n'y ont pas
-> accès).
 
 Ces règles valent pour tous les dépôts de code de Christophe. Les sections propres au
 projet, plus bas, les complètent ; quand elles les contredisent, elles le disent et
@@ -162,6 +155,7 @@ Sur un projet déployé avec Docker Compose :
 - Les commandes sur le VPS passent par les services Compose (`docker compose run --rm
   migrate …`), jamais `npx`/`node` sur l'hôte (pas de `node_modules` sur l'hôte).
 <!-- coding.md:end -->
+
 
 ## Sections propres au projet
 
