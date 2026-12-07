@@ -1202,7 +1202,9 @@ async function reviewContext({ since } = {}) {
       ...(i.p ? { priorite: i.p === 'h' ? 'haute' : 'moyenne' } : {}), ...(i.from ? { reportee_du: i.from } : {}),
       ...(i.dg ? { agent: AGENT_ST[i.dg.statut] ?? i.dg.statut, ...(i.dg.resume ? { agent_resume: i.dg.resume.slice(0, 300) } : {}), delegation: i.dg.id } : {}),
     })),
-    reportees_un_jour: board.someday().filter(x => todo.later.some(l => taskKey(l.t) === taskKey(x.t))).map((x, n) => ({ id: n + 1, t: x.t, reportee_le: x.at.slice(0, 10) })),
+    // every task of "Plus tard", not only those snoozed from the home page: the stand-up parks
+    // most of them there, and a deadline coming up must be able to bring them back
+    reportees_un_jour: todo.later.map((l, n) => { const z = board.someday().find(x => taskKey(x.t) === taskKey(l.t)); return { id: n + 1, t: l.t, ...(l.s ? { contexte: l.s } : {}), ...(z ? { reportee_le: z.at.slice(0, 10) } : {}) }; }),
     faites_aujourdhui: todo.items.filter(i => i.done).map(i => i.t),
     plus_tard: todo.later.map(i => i.t),
     activite_claude_code: await claudeActivity({ since: midnight.getTime() }),
@@ -1236,14 +1238,14 @@ async function realiteContext() {
   const ev = e => { const { lieu, ...x } = forModel(e); return x; };
   const nowIso = new Date().toISOString();
   try {
-    const g = await calendar.upcoming({ ...calOpts(), pastDays: 7, days: 7, max: 60 });
+    const g = await calendar.upcoming({ ...calOpts(), pastDays: 7, days: 14, max: 80 });
     // past once it is over: a two-day training under way is not behind him
     if (!g.needsScope) out.agenda_google = g.events.map(e => ({ ...ev(e), passe: e.allDay ? e.lastDay < localToday() : Date.parse(e.end ?? e.start) < Date.parse(nowIso) }));
   } catch (e) { erreurs.push(`agenda Google : ${e.message.slice(0, 120)}`); }
   if (calInfomaniak.actif()) {
     try {
       const paris = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'medium' }).format(new Date());
-      out.agenda_infomaniak = (await calInfomaniak.events({ pastDays: 7, days: 7 })).map(e => ({ ...ev(e), passe: e.allDay ? e.lastDay < paris.slice(0, 10) : String(e.end ?? e.start) < paris }));
+      out.agenda_infomaniak = (await calInfomaniak.events({ pastDays: 7, days: 14 })).map(e => ({ ...ev(e), passe: e.allDay ? e.lastDay < paris.slice(0, 10) : String(e.end ?? e.start) < paris }));
     } catch (e) { erreurs.push(e.message.slice(0, 160)); }
   }
   try { if (mail.status().hasToken) out.mails_7_jours = await mail.recent({ days: 7, max: 60 }); } catch (e) { erreurs.push(`mails : ${e.message.slice(0, 120)}`); }
