@@ -46,6 +46,7 @@ import { makeReview, SYSTEM as REVIEW_SYSTEM } from './lib/review.js';
 import { makeFinanceCheck, listInvoices, moneyLines, SYSTEM as FINANCE_CHECK_SYSTEM } from './lib/finance-check.js';
 import { makeReglages, pick, MODELS, EFFORTS } from './lib/reglages.js';
 import { actives as routinesOn, reprise as routinesReprise } from './lib/routines.js';
+import { makeBrainSync } from './lib/brainsync.js';
 import { makeMaj } from './lib/maj.js';
 import { makePartenaires, evenementFait, deposerEvenement } from './lib/partenaires.js';
 import { makeEchanges } from './lib/partage.js';
@@ -443,6 +444,7 @@ app.get('/api/calendar/list', async (req, res) => {
 function daysSince(iso) { return iso ? Math.floor((Date.now() - Date.parse(iso)) / 864e5) : null; }
 
 async function standupContext(slot) {
+  brainSync.sync();   // the other Mac may have closed tasks since: read the todo as it is on GitHub
   const todo = readTodo(todoFile);
   const projects = listProjects(cfg.secondBrain).map(p => ({
     slug: p.slug, titre: p.title, stade: p.stage, prochaine_etape: p.next,
@@ -465,6 +467,7 @@ async function standupContext(slot) {
     second_brain: cfg.secondBrain,
     // where the skill drops its event: a test instance keeps it out of the curator's queue
     file_attente: sbQueue,
+    alerte_second_brain: brainSync.alerte(),
     consignes_boite: mailState.get().notes,
     todo_du_jour: todo.items,
     taches_reportees: todo.carried,
@@ -896,8 +899,14 @@ function brainClean() {
   try { return spawnSync('git', ['-C', cfg.secondBrain, 'status', '--porcelain'], { encoding: 'utf8', timeout: 5000 }).stdout.trim() === ''; }
   catch { return false; }
 }
+// the clone on this Mac follows origin/main (lib/brainsync.js): before each stand-up and
+// review, every 30 minutes, and never while the curator works
+const brainSync = makeBrainSync(cfg.secondBrain, { busy: () => !!curatorRun && runner.get(curatorRun.id)?.status === 'running' });
+const syncLog = () => { const s = brainSync.sync(); if (s.maj) console.log('second brain : rattrapé sur origin/main'); else if (!s.ok) console.error('second brain :', s.raison); };
+setInterval(syncLog, 30 * 60e3).unref();
+setTimeout(syncLog, 20e3).unref();
 const runInfo = r => r && { id: r.id, status: r.status, startedAt: r.startedAt, endedAt: r.endedAt, tail: r.status === 'running' ? '' : r.output.slice(-600) };
-app.get('/api/sb/status', (req, res) => res.json({ ...bundle.status(), clean: brainClean(), run: runInfo(curatorRun && runner.get(curatorRun.id)) }));
+app.get('/api/sb/status', (req, res) => res.json({ ...bundle.status(), clean: brainClean(), sync: brainSync.status(), run: runInfo(curatorRun && runner.get(curatorRun.id)) }));
 app.post('/api/sb/integrate', (req, res) => {
   const r = integrate('demandé depuis le dashboard');
   r.error ? res.status(409).json(r) : res.json({ run: runInfo(r.run) });
@@ -1163,6 +1172,7 @@ const priceLines = txt => txt.split('\n').filter(l => /\d\s?€|€\s?\d|tarif|T
 const revCfg = { model: 'claude-haiku-5-5', weekdays: [1, 2, 3, 4, 5], from: 9, to: 19, ...(cfg.review ?? {}) };
 const STOPPED = ['pause', 'terminé', 'archivé'];
 async function reviewContext({ since } = {}) {
+  brainSync.sync();
   const now = new Date();
   const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
   const todo = readTodo(todoFile);
@@ -1184,6 +1194,7 @@ async function reviewContext({ since } = {}) {
   const noteClosed = n => n.projet ? closed.has(n.projet) : n.projects.length > 0 && n.projects.every(s => closed.has(s));
   return {
     maintenant: now.toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }),
+    alerte_second_brain: brainSync.alerte(),
     // open tasks, then the agents at work on something that is not on the list
     taches_du_jour: [...open.map(i => ({ ...i, dg: agentFor(i.t, agents) })),
       ...agents.filter(d => !open.some(i => agentFor(i.t, agents) === d)).map(d => ({ t: d.tache, dg: d }))].map((i, n) => ({
