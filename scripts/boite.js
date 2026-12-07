@@ -5,12 +5,14 @@
 // (calendar, else INFOMANIAK_TOKEN), then ~/.config/alpesia/infomaniak.json
 // ({ "token", "calendarToken"? }), then AlpesOS's credentials/. Mailbox: env
 // INFOMANIAK_MAILBOX, else config/config.json mail.mailbox, else christophe@alpes-ia.fr.
-// Never prints a token, never sends or writes.
+// Never prints a token and never sends: « brouillon » only saves a draft in the
+// mailbox, for Christophe to read and send himself.
 //
 //   node scripts/boite.js comptes
 //   node scripts/boite.js mail recents [--jours 7] [--max 60]
 //   node scripts/boite.js mail cherche <texte> [--jours 365] [--max 20] [--dossiers INBOX,SENT,ARCHIVE]
 //   node scripts/boite.js mail lire <fil> [--derniers 5] [--max-car 4000]
+//   node scripts/boite.js mail brouillon --a <adresses> --objet <objet> [--cc <adresses>] < texte.txt
 //   node scripts/boite.js agenda [--jours 14] [--passe 0]
 //
 // Output: JSON on stdout. Errors: JSON { erreur } on stdout, exit code 1.
@@ -83,9 +85,15 @@ try {
   } else if (cmd === 'mail' && sub === 'lire') {
     if (!rest[0]) throw new Error('mail lire <fil> : identifiant de fil manquant (champ « fil » de mail cherche)');
     out(await mail().threadText(rest[0], { last: num('derniers', 5), maxChars: num('max-car', 4000) }));
+  } else if (cmd === 'mail' && sub === 'brouillon') {
+    const to = flag('a'), subject = flag('objet');
+    if (!to || !subject) throw new Error('mail brouillon --a <adresses> --objet <objet> < texte (le texte arrive sur l’entrée standard)');
+    const body = fs.readFileSync(0, 'utf8');
+    if (!body.trim()) throw new Error('texte du brouillon vide (à passer sur l’entrée standard)');
+    out({ ...(await mail().createDraft({ to, cc: flag('cc'), subject, body })), envoye: false });
   } else if (cmd === 'agenda') {
     out(await agenda({ jours: num('jours', 14), passe: num('passe', 0) }));
   } else {
-    throw new Error('usage : comptes | mail recents | mail cherche <texte> | mail lire <fil> | agenda (voir l’en-tête de scripts/boite.js)');
+    throw new Error('usage : comptes | mail recents | mail cherche <texte> | mail lire <fil> | mail brouillon | agenda (voir l’en-tête de scripts/boite.js)');
   }
 } catch (e) { fail(e); }

@@ -105,9 +105,9 @@ défaut), et refuse toute adresse qui a rebondi (`output/mail-sent.json`).
 ### Mails et agendas pour les agents
 
 `node scripts/boite.js` donne à n'importe quel agent (Claude, Codex, un script) une
-lecture seule de la boîte pro et de l'agenda pro, en appel direct à l'API Infomaniak,
-sans serveur MCP : `comptes`, `mail recents`, `mail cherche <texte>`, `mail lire <fil>`,
-`agenda`. Sortie JSON, aucun jeton affiché, aucun envoi.
+lecture de la boîte pro et de l'agenda pro, en appel direct à l'API Infomaniak,
+sans serveur MCP : `comptes`, `mail recents`, `mail cherche <texte>`, `mail lire <fil>`, `agenda`, et
+`mail brouillon` (enregistre un brouillon, n'envoie jamais). Sortie JSON, aucun jeton affiché.
 
 Jeton, premier trouvé : variables `INFOMANIAK_TOKEN` (scope `mail`) et
 `INFOMANIAK_CALENDAR_TOKEN` (scope `workspace:calendar`, sinon `INFOMANIAK_TOKEN`), puis
