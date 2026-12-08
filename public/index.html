@@ -98,7 +98,7 @@ button, input, textarea, select { font-family: inherit; }
   .nav { order: 3; flex-basis: 100%; overflow-x: auto; }
   .demobar { padding: 8px 16px; }
 }
-@media (max-width: 520px) { .askbtn kbd { display: none; } }
+@media (max-width: 520px) { .askbtn kbd { display: none; } .bar { column-gap: 8px; } #demo-toggle { font-size: 0; gap: 0; } }
 
 .page { max-width: 1380px; margin: 0 auto; padding: 24px 28px 48px; }
 .ptitle { margin: 0 0 20px; font: 600 34px/1.1 var(--display); letter-spacing: -.015em; color: var(--ink); }
@@ -380,6 +380,15 @@ button.cx-chip:hover { border-color: var(--ink-3); }
 .bd-head .sp { flex: 1; }
 .bd-rev { margin: 0 0 6px; color: var(--ink-3); font-size: 13px; }
 .bd-rev.err { color: var(--crit); }
+/* a partner's new message, kept on Aujourd'hui until seen; blue, since orange means urgent */
+.ecn { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin: 14px 4px 0; padding: 10px 12px 10px 14px; border: 1px solid color-mix(in srgb, var(--info-ink) 22%, transparent); border-radius: 10px; background: var(--info-soft); color: var(--ink); font-size: 13.5px; }
+.ecn > svg { width: 18px; height: 18px; flex-shrink: 0; stroke: var(--info-ink); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.ecn-t { flex: 1; min-width: 200px; }
+.ecn-t b { color: var(--info-ink); font-weight: 600; }
+.ecn-t small { color: var(--ink-2); font-size: 12.5px; margin-left: 6px; white-space: nowrap; }
+.ecn .btn.ghost { background: transparent; border-color: color-mix(in srgb, var(--info-ink) 30%, transparent); }
+.ecn a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+.gear .snd-i { display: grid; place-items: center; }
 .bd { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start; margin-top: 14px; }
 .bd-col { background: var(--sunken); border: 1px solid var(--line-soft); border-radius: 10px; padding: 12px; min-width: 0; min-height: 160px; transition: background-color 150ms var(--ease-out), border-color 150ms var(--ease-out); }
 .bd-col.over { background: var(--accent-soft); border-color: var(--accent); }
@@ -1551,6 +1560,8 @@ a.pf-card.res-cours p { color: var(--accent); }
     <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
     <symbol id="i-post" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 11v6M8 7.5v.01M12 17v-6M12 13.5a2.5 2.5 0 0 1 5 0V17"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M8.7 3A6 6 0 0 1 18 8c0 3.2.6 5.3 1.3 6.7"/><path d="M17 17H3s3-2 3-9c0-.6.1-1.2.3-1.8"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/><path d="M2 2l20 20"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M4 6h2M9 6h11M4 12h2M9 12h11M4 18h2M9 18h11"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
@@ -1573,7 +1584,8 @@ a.pf-card.res-cours p { color: var(--accent); }
     </nav>
     <span class="sp"></span>
     <button class="btn askbtn" id="ask-open"><svg><use href="#i-spark"/></svg><span>Demander à l'assistant</span><kbd>⌘K</kbd></button>
-    <button class="btn" id="demo-toggle" aria-pressed="false" title="Remplace les finances, le CRM, la prospection et les échanges par des données fictives"><svg><use href="#i-screen"/></svg>Démo</button>
+    <button class="btn" id="demo-toggle" aria-pressed="false" aria-label="Démo" title="Remplace les finances, le CRM, la prospection et les échanges par des données fictives"><svg><use href="#i-screen"/></svg>Démo</button>
+    <button class="gear" id="snd" type="button" aria-pressed="true" aria-label="Son des nouveaux messages" title="Son des nouveaux messages : activé"><span class="snd-i"><svg><use href="#i-bell"/></svg></span></button>
     <a class="gear" id="gear" href="#reglages" aria-label="Réglages" title="Réglages"><svg><use href="#i-gear"/></svg></a>
   </header>
   <div class="demobar" id="demobar" hidden><span>Mode démo : les finances, le CRM, la prospection et les échanges affichent des données fictives.</span><button class="btn sm" id="demo-quit">Quitter la démo</button></div>
@@ -1594,6 +1606,7 @@ a.pf-card.res-cours p { color: var(--accent); }
       <span class="sp"></span>
       <p class="bd-rev" id="bd-rev"></p>
     </div>
+    <div id="ec-new" aria-live="polite"></div>
     <div class="bd" id="board">
       <div class="bd-col" data-col="todo">
         <div class="bd-col-h"><h2>À faire</h2><span class="n" data-count></span></div>
@@ -4535,25 +4548,105 @@ async function loadCx(force) {
   const sig = JSON.stringify([cx, cxAct, location.hash]);
   if (force || sig !== cxSig) { cxSig = sig; renderCx(); }
 }
-/* A message from a partner: a chime and a toast, plus a dot in the tab title and a
-   system notification when AlpesOS is in the background. The last one told about is
-   remembered, so what arrived while AlpesOS was closed is told at the next opening. */
+/* A message from a partner: a jingle, and a notice on Aujourd'hui that stays until it is seen
+   (opened in Échanges or dismissed), plus a dot in the tab title and a system notification when
+   AlpesOS is in the background. "cx-recu-vu" is the last message told about (sound, system
+   notification), "ec-lu" the last one seen: what arrived while AlpesOS was closed is told at the
+   next opening and stays on Aujourd'hui. */
+const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } } };
+// browsers keep audio silent until a gesture: the first click or key unlocks it for the session
+function audioUnlock() {
+  try { chatAudio ??= new AudioContext(); if (chatAudio.state === 'suspended') chatAudio.resume(); } catch (e) { /* no audio */ }
+}
+addEventListener('pointerdown', audioUnlock, { once: true, capture: true });
+addEventListener('keydown', audioUnlock, { once: true, capture: true });
+const sonOn = () => ls.get('son-messages') !== 'off';
+// three rising notes, soft attack, the last one held: about 0.7 s. Several messages in one go
+// make one jingle, and never two within 20 s (another tab included).
+function ecJingle() {
+  if (!sonOn()) return;
+  const t0 = Date.now();
+  if (t0 - Number(ls.get('ec-jingle') || 0) < 20e3) return;
+  ls.set('ec-jingle', String(t0));
+  try {
+    audioUnlock();
+    const t = chatAudio.currentTime + 0.02;
+    [[784, 0, 0.22], [1047, 0.13, 0.22], [1319, 0.26, 0.45]].forEach(([f, at, len]) => {
+      const o = chatAudio.createOscillator(), g = chatAudio.createGain();
+      o.type = 'triangle'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + at);
+      g.gain.exponentialRampToValueAtTime(0.22, t + at + 0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + at + len);
+      o.connect(g).connect(chatAudio.destination);
+      o.start(t + at); o.stop(t + at + len + 0.02);
+    });
+  } catch (e) { /* no audio: the notice still says it */ }
+}
+function sndRender() {
+  const b = $('#snd'), on = sonOn();
+  b.setAttribute('aria-pressed', String(on));
+  b.title = `Son des nouveaux messages : ${on ? 'activé' : 'coupé'}`;
+  return on;
+}
+$('#snd').onclick = () => {
+  ls.set('son-messages', sonOn() ? 'off' : 'on');
+  const on = sndRender(), box = $('#snd .snd-i'), html = `<svg><use href="#i-${on ? 'bell' : 'bell-off'}"/></svg>`;
+  // 16 - the icon swaps through a short blur
+  if (motionOff) box.innerHTML = html;
+  else box.animate([{ opacity: 1, filter: 'blur(0)', transform: 'none' }, { opacity: 0, filter: 'blur(4px)', transform: 'scale(.8)' }], { duration: 90, easing: EASE_IN })
+    .finished.then(() => { box.innerHTML = html; box.animate([{ opacity: 0, filter: 'blur(4px)', transform: 'scale(.8)' }, { opacity: 1, filter: 'blur(0)', transform: 'none' }], { duration: 160, easing: EASE_OUT }); });
+  if (on) { ls.set('ec-jingle', '0'); ecJingle(); }   // hear what it sounds like
+};
+if (!sndRender()) $('#snd .snd-i').innerHTML = '<svg><use href="#i-bell-off"/></svg>';
+const ecNonLus = () => {
+  const lu = ls.get('ec-lu'), recus = cx?.recus ?? [];
+  return lu ? recus.filter(m => m.quand > lu) : [];
+};
+function ecMarquerLu() {
+  const last = cx?.recus?.at(-1)?.quand;
+  if (last && ecNonLus().length) ls.set('ec-lu', last);
+  ecNotice();
+}
+let ecNoticeSig = '';
+function ecNotice() {
+  const el = $('#ec-new'), neufs = ecNonLus();
+  const sig = neufs.map(m => m.id).join() + demoOn;
+  if (sig === ecNoticeSig) return;   // the 30 s polling never replays the entrance
+  const avant = ecNoticeSig; ecNoticeSig = sig;
+  const old = el.firstElementChild;
+  if (!neufs.length) { if (old) leave(old); return; }
+  const m = neufs.at(-1), de = demoOn ? 'Ton partenaire' : m.de;
+  const titre = neufs.length > 1 ? `${neufs.length} nouveaux messages de <b>${esc(de)}</b>` : `<b>${esc(de)}</b> : ${demoOn ? 'nouveau message' : esc(m.sujet)}`;
+  const box = document.createElement('div');
+  box.className = 'ecn';
+  box.innerHTML = `<svg aria-hidden="true"><use href="#i-mail"/></svg><span class="ecn-t">${titre}<small>${esc(cxWhen(m.quand))}</small></span>
+    <a class="btn acc" href="#echanges/repondre/${encodeURIComponent(m.id)}">${neufs.length > 1 ? 'Voir' : 'Répondre'}</a><button type="button" class="btn ghost">Vu</button>`;
+  box.querySelector('button').onclick = ecMarquerLu;
+  if (old) old.replaceWith(box); else el.append(box);
+  // 1, 15 - the notice slides in from just above, only when it first appears
+  if (!avant && !motionOff) box.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE_OUT });
+  else if (old) pulse(box);
+}
+addEventListener('hashchange', () => { if (ecRoute()) ecMarquerLu(); });
 function cxNotifier() {
-  let vu = null;
-  try { vu = localStorage.getItem('cx-recu-vu'); } catch (e) { /* private mode */ }
   const recus = cx.recus ?? [], last = recus.at(-1)?.quand;
-  if (!last) return;
+  if (!last) return ecNotice();
+  const vu = ls.get('cx-recu-vu');
+  // first run with the notice: what was already told about counts as seen
+  if (!ls.get('ec-lu')) ls.set('ec-lu', vu ?? last);
   const neufs = vu ? recus.filter(m => m.quand > vu) : [];
-  try { localStorage.setItem('cx-recu-vu', last); } catch (e) { /* private mode */ }
+  ls.set('cx-recu-vu', last);
+  if (!document.hidden && ecRoute()) ls.set('ec-lu', last);
+  ecNotice();
   if (!neufs.length) return;
   const m = neufs.at(-1);
-  if (!document.hidden && ecRoute() && neufs.length === 1) return;
+  if (!document.hidden && ecRoute()) return;
   // in a demo, no subject nor name on screen
   const text = demoOn ? 'Nouveau message reçu'
     : neufs.length > 1 ? `${neufs.length} messages reçus` : `${m.de} : ${m.sujet}`;
   const go = () => { location.hash = '#echanges'; };
-  chatChime();
-  toast(text, false, go);
+  ecJingle();
   if (!document.hidden) return;
   document.title = '● ' + CHAT_TITLE;
   try {
