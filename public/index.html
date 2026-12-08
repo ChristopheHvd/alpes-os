@@ -54,7 +54,9 @@
 }
 
 * { box-sizing: border-box; }
+html { scrollbar-gutter: stable; }
 body {
+  isolation: isolate;
   margin: 0; background: var(--bg); color: var(--ink);
   font-family: var(--font); font-size: 14px; line-height: 1.5;
   -webkit-font-smoothing: antialiased;
@@ -64,6 +66,29 @@ button, input, textarea, select { font-family: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
 
 /* ---------- shell: top bar, tabs, views ---------- */
+.paper-sky {
+  position: fixed;
+  inset: var(--bar-h, 61px) 0 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg, var(--sky-paper, #e9eee3), color-mix(in srgb, var(--sky-paper, #e9eee3) 36%, var(--bg)));
+}
+.paper-sky canvas {
+  display: block;
+  margin-left: auto;
+  width: 86%;
+  height: 100%;
+  opacity: .56;
+  mask-image: linear-gradient(90deg, transparent, #211d18 40%), linear-gradient(180deg, #211d18 12%, #211d1899 52%, #211d1826);
+  mask-composite: intersect;
+}
+@media (max-width: 600px) { .paper-sky canvas { width: 100%; } }
+.view, .portfolio {
+  --ink-2: #453e34;
+  --ink-3: #4a4238;
+}
+
+
 .top { position: sticky; top: 0; z-index: 23; }
 .bar { display: flex; align-items: center; gap: 18px; padding: 12px 28px; border-bottom: 1px solid var(--line-soft); background: var(--surface); }
 .bar .sp { flex: 1; }
@@ -374,15 +399,10 @@ button.cx-chip:hover { border-color: var(--ink-3); }
 /* ---------- home board: À faire / En cours / Fait, one card per project ---------- */
 .logo svg.peak { width: 28px; height: 22px; stroke: none; }
 .bd-wrap { margin-top: 22px; }
-[data-view="today"] { position: relative; isolation: isolate; }
-.today-sky { position: absolute; z-index: -1; inset: 0 0 auto; height: 284px; pointer-events: none; background: var(--sky-paper, #e9eee3); mask-image: linear-gradient(180deg, #211d18 35%, transparent); }
-.today-sky canvas { display: block; margin-left: auto; width: 86%; height: 100%; mask-image: linear-gradient(90deg, transparent, #211d18 40%); }
 .today-head { display: flex; flex-direction: column; justify-content: flex-end; min-height: 136px; padding: 0 4px 24px; }
 .today-head p { margin: 0 0 4px; color: var(--ink); font-size: 13px; }
 .today-head h1 { margin: 0; font: 600 clamp(35px, 5vw, 64px)/1.05 var(--display); letter-spacing: -.04em; color: var(--ink); }
 @media (max-width: 600px) {
-  .today-sky { height: 236px; }
-  .today-sky canvas { width: 100%; }
   .today-head { min-height: 114px; padding-bottom: 18px; }
 }
 .bd-rev { margin: 0 4px 6px; color: var(--ink-3); font-size: 13px; text-align: right; }
@@ -995,8 +1015,10 @@ ul.rv-sum { padding-left: 18px; }
 .modal[hidden], .viewer[hidden], .appview[hidden] { display: none; }
 .appview { z-index: 24; }
 /* ---- portfolio: clients and their projects, full screen ---- */
-.portfolio { position: fixed; inset: var(--bar-h, 61px) 0 0; z-index: 22; background: var(--bg); display: grid; grid-template-rows: auto 1fr; }
+.portfolio { position: fixed; inset: var(--bar-h, 61px) 0 0; z-index: 22; display: grid; grid-template-rows: auto 1fr; }
 .portfolio[hidden] { display: none; }
+body:has(#portfolio:not([hidden])) > #pjview { visibility: hidden; }
+.portfolio :is(.pf-kicker a, .pf-doc) { color: #703412; }
 .pf-top { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line-soft); background: var(--surface); flex-wrap: wrap; }
 #pf-close { display: none; }
 .pf-top h1 { margin: 0; font: 600 19px/1.2 var(--display); color: var(--ink); }
@@ -1294,7 +1316,7 @@ a.pf-card.res-cours p { color: var(--accent); }
 .gear svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .rg-h { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .rg-h .ptitle { flex: 1; margin: 0; }
-.rg-tabs { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line-soft); border-radius: 20px; background: var(--surface); }
+.rg-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border: 1px solid var(--line-soft); border-radius: 20px; background: var(--surface); }
 .rg-tabs button { border: 0; background: transparent; color: var(--ink-3); border-radius: 16px; padding: 0 14px; min-height: 32px; font: 500 13px/1 var(--font); cursor: pointer; }
 .rg-tabs button:hover { color: var(--ink); }
 .rg-tabs button[aria-selected="true"] { background: var(--sunken); color: var(--ink); }
@@ -1599,8 +1621,9 @@ a.pf-card.res-cours p { color: var(--accent); }
   <div class="demobar" id="demobar" hidden><span>Mode démo : les finances, le CRM, la prospection et les échanges affichent des données fictives.</span><button class="btn sm" id="demo-quit">Quitter la démo</button></div>
 </div>
 
+<div class="paper-sky" aria-hidden="true"><canvas></canvas></div>
+
 <main class="view page" data-view="today">
-  <div class="today-sky" aria-hidden="true"><canvas></canvas></div>
   <header class="today-head"><p id="today"></p><h1 id="h-today">Aujourd'hui</h1></header>
   <div class="td-top">
   <section class="pane finband" aria-labelledby="fb-h">
@@ -6323,8 +6346,8 @@ renderDemo();
 })();
 </script>
 <script type="module">
-import { mountTodaySky } from '/today-sky.js';
-mountTodaySky(document.querySelector('.today-sky'));
+import { mountPaperSky } from '/paper-sky.js';
+mountPaperSky(document.querySelector('.paper-sky'));
 </script>
 </body>
 </html>

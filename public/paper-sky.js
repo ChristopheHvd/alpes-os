@@ -97,14 +97,16 @@ function circle(ctx, x, y, radius, fill) {
   ctx.fill();
 }
 
-function paintRidges(ctx, width, height, { daylight, warmth, progress }) {
-  for (const layer of layers) {
-    const vertices = layer.points.map(([x, y]) => [x * width, height * (.20 + y * .66)]);
+function paintRidges(ctx, width, height, skyline, { daylight, warmth, progress }) {
+  const valleyDepth = (height - skyline) * .16;
+  for (const [index, layer] of layers.entries()) {
+    const offset = index * valleyDepth;
+    const vertices = layer.points.map(([x, y]) => [x * width, skyline * (.20 + y * .66) + offset]);
     const color = mix(mix(layer.night, layer.day, daylight), layer.warm, warmth * .59);
     const outline = mix(color, [54, 77, 77], .34);
-    const wash = ctx.createLinearGradient(0, height * .21, 0, height);
+    const wash = ctx.createLinearGradient(0, skyline * .21 + offset, 0, height);
     wash.addColorStop(0, ink(color));
-    wash.addColorStop(.64, ink(color));
+    wash.addColorStop(.38, ink(color));
     wash.addColorStop(1, ink(color, 0));
     ctx.beginPath();
     ctx.moveTo(...vertices[0]);
@@ -149,27 +151,28 @@ function paintSky(ctx, width, height, scene) {
   const { daylight, warmth, progress, sunOpacity, starlight } = scene;
   ctx.clearRect(0, 0, width, height);
   const shade = ctx.createLinearGradient(0, 0, width, 0);
-  shade.addColorStop(0, ink([71, 96, 113], 0));
-  shade.addColorStop(.43, ink([71, 96, 113], (1 - daylight) * .3));
-  shade.addColorStop(.77, ink([57, 82, 103], (1 - daylight) * .69));
-  shade.addColorStop(1, ink([48, 73, 95], (1 - daylight) * .79));
+  shade.addColorStop(0, ink([119, 142, 155], 0));
+  shade.addColorStop(.43, ink([119, 142, 155], (1 - daylight) * .28));
+  shade.addColorStop(.77, ink([100, 125, 141], (1 - daylight) * .55));
+  shade.addColorStop(1, ink([92, 116, 135], (1 - daylight) * .61));
   ctx.fillStyle = shade;
   ctx.fillRect(0, 0, width, height);
 
   const mobile = width < 510;
+  const skyline = Math.min(height, mobile ? 236 : 284);
   const start = mobile ? .43 : .34;
   const end = .92;
   const x = width * blend(start, end, progress);
   const radius = mobile ? 14 : 19;
-  const horizon = height * blend(ridgeHeight(start), ridgeHeight(end), progress) + radius * .62;
-  const y = blend(horizon, height * .116, Math.sin(Math.PI * progress));
+  const horizon = skyline * blend(ridgeHeight(start), ridgeHeight(end), progress) + radius * .62;
+  const y = blend(horizon, skyline * .116, Math.sin(Math.PI * progress));
   if (starlight > 0) {
     for (const [sx, sy, size] of stars) {
-      circle(ctx, sx * width, sy * height, size, ink([255, 246, 220], starlight * size * .7));
+      circle(ctx, sx * width, sy * skyline, size, ink([255, 246, 220], starlight * size * .7));
     }
   }
 
-  const glow = ctx.createRadialGradient(x, y, radius * .35, x, y, height * .74);
+  const glow = ctx.createRadialGradient(x, y, Math.min(radius * .35, skyline * .1), x, y, skyline * .74);
   const lightColor = mix([255, 247, 204], [255, 171, 106], warmth * .85);
   const radiance = Math.max(sunOpacity, warmth);
   glow.addColorStop(0, ink(lightColor, .73 * radiance));
@@ -184,10 +187,10 @@ function paintSky(ctx, width, height, scene) {
     circle(ctx, x, y, radius, sun);
   }
 
-  paintRidges(ctx, width, height, scene);
+  paintRidges(ctx, width, height, skyline, scene);
 }
 
-export function mountTodaySky(sky) {
+export function mountPaperSky(sky) {
   const canvas = sky.querySelector('canvas');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
