@@ -150,6 +150,41 @@ a.sa-it:hover { background: var(--sunken); }
 .sa-it .tag.acc, .sa-it .sa-err { grid-column: 2 / -1; justify-self: start; }
 .sa-err { font: 400 11.5px/1.4 var(--font); color: var(--ink-2); }
 @media (max-width: 900px) { .hc { flex-basis: 100%; } }
+/* ---------- rappels: a nudge at a set day and hour; due ones come up above the board ---------- */
+.rp { flex: 0 1 320px; min-width: 240px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.rp-h { display: flex; align-items: center; gap: 8px; }
+.rp-h h2 { margin: 0; font: 600 13px/1.2 var(--font); color: var(--ink-2); flex: 1; }
+.rp-list { list-style: none; margin: 0 -6px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rp-it { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: 2px 8px; padding: 5px 6px; border-radius: 6px; }
+.rp-it:hover { background: var(--sunken); }
+.rp-it .bd-box { margin-top: 1px; }
+.rp-it b { font: 500 13.5px/1.3 var(--font); min-width: 0; overflow-wrap: anywhere; }
+.rp-it time { grid-column: 2; font: 400 12px/1.3 var(--font); color: var(--ink-3); }
+.rp-it.due time { color: var(--accent-deep); font-weight: 600; }
+.rp-it .icobtn { width: 22px; height: 22px; font-size: 14px; opacity: 0; transition: opacity 150ms var(--ease-out); }
+.rp-it:hover .icobtn, .rp-it .icobtn:focus-visible { opacity: 1; }
+@media (hover: none) { .rp-it .icobtn { opacity: 1; } }
+.rp-more { font: 400 12px/1.3 var(--font); color: var(--ink-3); padding: 0 0 0 2px; }
+.rp-form { display: grid; gap: 8px; padding-top: 4px; }
+.rp-form[hidden] { display: none; }
+.rp-form label { display: grid; }
+.rp-form input { min-width: 0; border: 1px solid var(--line); background: var(--surface); border-radius: 7px; padding: 7px 9px; font: 400 13.5px/1.3 var(--font); color: var(--ink); }
+.rp-form input:focus { outline: none; border-color: var(--accent); }
+.rp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rp-chips button { font: 500 12px/1 var(--font); padding: 6px 9px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; transition: border-color 150ms var(--ease-out), transform var(--t-press) var(--ease-out); }
+.rp-chips button:hover { border-color: var(--ink-3); }
+.rp-chips button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-deep); background: var(--accent-soft); }
+.rp-chips button:active { transform: scale(.97); }
+.rp-act { display: flex; gap: 8px; justify-content: flex-end; }
+.rp-err { font: 400 12px/1.3 var(--font); color: var(--crit); }
+/* due: orange, since this one asks to act now */
+.rpn { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; margin: 14px 4px 0; padding: 10px 12px 10px 14px; border: 1px solid color-mix(in srgb, var(--accent) 28%, transparent); border-radius: 10px; background: var(--accent-soft); color: var(--ink); font-size: 13.5px; }
+.rpn > svg { width: 18px; height: 18px; flex-shrink: 0; stroke: var(--accent-deep); fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.rpn-t { flex: 1; min-width: 200px; }
+.rpn-t b { font-weight: 600; }
+.rpn-t small { color: var(--ink-2); font-size: 12.5px; margin-left: 6px; white-space: nowrap; }
+.rpn .btn.ghost { background: transparent; border-color: color-mix(in srgb, var(--accent-deep) 30%, transparent); }
+@media (max-width: 900px) { .rp { flex-basis: 100%; } }
 
 /* ---------- connexions: partner OSes through the agents relay (Outils) ---------- */
 #cx-tool { display: flex; flex-direction: column; gap: 2px; }
@@ -1615,7 +1650,7 @@ a.pf-card.res-cours p { color: var(--accent); }
     <span class="sp"></span>
     <button class="btn askbtn" id="ask-open"><svg><use href="#i-spark"/></svg><span>Demander à l'assistant</span><kbd>⌘K</kbd></button>
     <button class="btn" id="demo-toggle" aria-pressed="false" aria-label="Démo" title="Remplace les finances, le CRM, la prospection et les échanges par des données fictives"><svg><use href="#i-screen"/></svg>Démo</button>
-    <button class="gear" id="snd" type="button" aria-pressed="true" aria-label="Son des nouveaux messages" title="Son des nouveaux messages : activé"><span class="snd-i"><svg><use href="#i-bell"/></svg></span></button>
+    <button class="gear" id="snd" type="button" aria-pressed="true" aria-label="Son des messages et rappels" title="Son des messages et rappels : activé"><span class="snd-i"><svg><use href="#i-bell"/></svg></span></button>
     <a class="gear" id="gear" href="#reglages" aria-label="Réglages" title="Réglages"><svg><use href="#i-gear"/></svg></a>
   </header>
   <div class="demobar" id="demobar" hidden><span>Mode démo : les finances, le CRM, la prospection et les échanges affichent des données fictives.</span><button class="btn sm" id="demo-quit">Quitter la démo</button></div>
@@ -1631,10 +1666,24 @@ a.pf-card.res-cours p { color: var(--accent); }
     <div class="fb-kpis" id="finw"><span class="lbl">Chargement…</span></div>
     <a class="more" href="#finances">Voir la projection →</a>
   </section>
+  <section class="pane rp" aria-labelledby="rp-h">
+    <div class="rp-h"><svg aria-hidden="true"><use href="#i-bell"/></svg><h2 id="rp-h">Rappels</h2><button class="btn sm" id="rp-add" type="button" aria-expanded="false">Nouveau</button></div>
+    <form class="rp-form" id="rp-form" hidden>
+      <label><span class="sr">Me rappeler de</span><input id="rp-texte" placeholder="Me rappeler de…" autocomplete="off" maxlength="300" required></label>
+      <div class="rp-chips" id="rp-chips" role="group" aria-label="Quand">
+        <button type="button" data-q="soir">Ce soir 18 h</button><button type="button" data-q="demain9">Demain 9 h</button><button type="button" data-q="demain18">Demain 18 h</button><button type="button" data-q="lundi">Lundi 9 h</button>
+      </div>
+      <label><span class="sr">Date et heure</span><input id="rp-quand" type="datetime-local" required></label>
+      <p class="rp-err" id="rp-err" hidden></p>
+      <div class="rp-act"><button type="button" class="btn sm" id="rp-cancel">Annuler</button><button type="submit" class="btn sm acc">Ajouter</button></div>
+    </form>
+    <ul class="rp-list" id="rp-list"><li class="lbl">Chargement…</li></ul>
+  </section>
   <section class="pane hc" aria-labelledby="hc-h"><h2 id="hc-h">Health Check Apps</h2><div id="sante"><span class="lbl">Chargement…</span></div></section>
   </div>
   <section class="bd-wrap" aria-labelledby="h-today">
     <p class="bd-rev" id="bd-rev"></p>
+    <div id="rp-due" aria-live="polite"></div>
     <div id="ec-new" aria-live="polite"></div>
     <div class="bd" id="board">
       <div class="bd-col" data-col="todo">
@@ -4615,7 +4664,7 @@ function ecJingle() {
 function sndRender() {
   const b = $('#snd'), on = sonOn();
   b.setAttribute('aria-pressed', String(on));
-  b.title = `Son des nouveaux messages : ${on ? 'activé' : 'coupé'}`;
+  b.title = `Son des messages et rappels : ${on ? 'activé' : 'coupé'}`;
   return on;
 }
 $('#snd').onclick = () => {
@@ -6247,6 +6296,142 @@ async function loadSante(force) {
   renderSante();
 }
 
+/* ---------- rappels: something to do at a set day and hour. The pane lists the coming ones; once
+   its time has come, a reminder comes up above the board with the jingle (and a system
+   notification when AlpesOS is in the background) until it is done or put off. ---------- */
+let rp = null, rpListSig = '', rpDueSig = '';
+const p2 = n => String(n).padStart(2, '0');
+const rpStamp = d => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const rpAt = (days, h) => { const d = new Date(); d.setDate(d.getDate() + days); d.setHours(h, 0, 0, 0); return d; };
+function rpPreset(k) {
+  if (k === 'soir') { const d = rpAt(0, 18); return d > new Date() ? d : rpAt(1, 18); }
+  if (k === 'demain9') return rpAt(1, 9);
+  if (k === 'demain18') return rpAt(1, 18);
+  if (k === 'lundi') { const n = new Date().getDay(); return rpAt(((8 - n) % 7) || 7, 9); }
+  if (k === 'heure') { const d = new Date(Date.now() + 3600e3); d.setSeconds(0, 0); return d; }
+}
+const rpHeure = d => d.getMinutes() ? `${d.getHours()} h ${p2(d.getMinutes())}` : `${d.getHours()} h`;
+function rpQuand(q) {
+  const d = new Date(q), j = Math.round((rpAt(0, 0) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / -864e5);
+  const jour = j === 0 ? "aujourd'hui" : j === 1 ? 'demain' : j === -1 ? 'hier'
+    : d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+  return `${jour}, ${rpHeure(d)}`;
+}
+const RP_SHOWN = 4;
+function renderRappels() {
+  const list = rp?.rappels ?? [];
+  const sig = JSON.stringify(list);
+  if (sig !== rpListSig) {
+    const first = !rpListSig;
+    rpListSig = sig;
+    const ul = $('#rp-list');
+    ul.innerHTML = !rp ? '<li class="lbl">Rappels indisponibles.</li>'
+      : !list.length ? '<li class="lbl">Aucun rappel à venir.</li>'
+      : list.slice(0, RP_SHOWN).map(r => `<li class="rp-it${r.echu ? ' due' : ''}" data-id="${esc(r.id)}">
+          <button class="bd-box" data-act="fait" aria-label="Marquer comme fait" title="Marquer comme fait"><svg><use href="#i-check"/></svg></button>
+          <b>${esc(r.texte)}</b><button class="icobtn" data-act="supprimer" aria-label="Supprimer" title="Supprimer">×</button>
+          <time datetime="${esc(r.quand)}">${r.echu ? "C'est l'heure, " : ''}${esc(rpQuand(r.quand))}</time></li>`).join('')
+        + (list.length > RP_SHOWN ? `<li class="rp-more">et ${list.length - RP_SHOWN} autre${list.length - RP_SHOWN > 1 ? 's' : ''} plus tard</li>` : '');
+    if (first) stagger(ul.children);
+  }
+  rpNotice();
+}
+function rpNotice() {
+  const el = $('#rp-due'), due = (rp?.rappels ?? []).filter(r => r.echu);
+  const sig = JSON.stringify(due.map(r => [r.id, r.texte]));
+  if (sig === rpDueSig) return;   // the polling never replays the entrance
+  rpDueSig = sig;
+  const old = new Map([...el.children].map(c => [c.dataset.id, c]));
+  for (const [id, c] of old) if (!due.some(r => r.id === id)) leave(c);
+  due.slice(0, 3).forEach(r => {
+    if (old.has(r.id)) return;
+    const box = document.createElement('div');
+    box.className = 'rpn'; box.dataset.id = r.id;
+    box.innerHTML = `<svg aria-hidden="true"><use href="#i-bell"/></svg><span class="rpn-t">Rappel : <b>${esc(r.texte)}</b><small>prévu ${esc(rpQuand(r.quand))}</small></span>
+      <button type="button" class="btn acc" data-act="fait">Fait</button><button type="button" class="btn ghost" data-q="heure">Dans 1 h</button><button type="button" class="btn ghost" data-q="demain9">Demain 9 h</button>`;
+    el.append(box);
+    // 1, 15 - slides in from just above, once
+    if (!motionOff) box.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 220, easing: EASE_OUT });
+  });
+  rpSonner(due);
+}
+// each reminder rings once, the first time it is seen due, in this tab or another
+function rpSonner(due) {
+  let sonnes = [];
+  try { sonnes = JSON.parse(ls.get('rp-sonnes') || '[]'); } catch (e) { /* reset */ }
+  const neufs = due.filter(r => !sonnes.includes(r.id));
+  if (!neufs.length) return;
+  ls.set('rp-sonnes', JSON.stringify([...sonnes, ...neufs.map(r => r.id)].slice(-200)));
+  ecJingle();
+  if (!document.hidden) return;
+  try {
+    if (Notification.permission === 'granted') {
+      const n = new Notification('Rappel', { body: neufs.map(r => r.texte).join('\n'), tag: 'alpes-os-rappel' });
+      n.onclick = () => { focus(); location.hash = ''; n.close(); };
+    }
+  } catch (e) { /* unsupported */ }
+}
+async function rpDo(id, body, el) {
+  try {
+    const r = await api(`/api/rappels/${encodeURIComponent(id)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.error) throw new Error(r.error);
+    rp = r; renderRappels();
+    if (body.action === 'fait') toast('Rappel fait. Annuler', false, () => rpDo(id, { action: 'rouvrir' }));
+    if (body.action === 'reporter') toast(`Rappel reporté à ${rpQuand(body.quand)}`);
+  } catch (e) { toast(e.message || 'Rappel non enregistré', true); if (el) el.disabled = false; }
+}
+$('#rp-list').onclick = e => {
+  const b = e.target.closest('button[data-act]'), li = b?.closest('.rp-it');
+  if (!li) return;
+  b.disabled = true;
+  if (b.dataset.act === 'fait') { b.classList.add('on'); pulse(b); }
+  rpDo(li.dataset.id, { action: b.dataset.act }, b);
+};
+$('#rp-due').onclick = e => {
+  const b = e.target.closest('button'), box = b?.closest('.rpn');
+  if (!box) return;
+  b.disabled = true;
+  rpDo(box.dataset.id, b.dataset.act === 'fait' ? { action: 'fait' } : { action: 'reporter', quand: rpStamp(rpPreset(b.dataset.q)) }, b);
+};
+function rpForm(open) {
+  const f = $('#rp-form'), btn = $('#rp-add');
+  btn.setAttribute('aria-expanded', String(open));
+  if (!open) { f.hidden = true; return; }
+  f.reset(); $('#rp-err').hidden = true;
+  rpChip('demain9');
+  f.hidden = false;
+  if (!motionOff) f.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: EASE_OUT });
+  $('#rp-texte').focus();
+}
+function rpChip(k) {
+  $('#rp-quand').value = rpStamp(rpPreset(k));
+  $('#rp-chips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.q === k)));
+}
+$('#rp-add').onclick = () => rpForm($('#rp-form').hidden);
+$('#rp-cancel').onclick = () => rpForm(false);
+$('#rp-chips').onclick = e => { const b = e.target.closest('button'); if (b) rpChip(b.dataset.q); };
+$('#rp-quand').oninput = () => $('#rp-chips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false'));
+$('#rp-form').onkeydown = e => { if (e.key === 'Escape') rpForm(false); };
+$('#rp-form').onsubmit = async e => {
+  e.preventDefault();
+  const sub = e.submitter ?? $('#rp-form [type=submit]');
+  sub.disabled = true;
+  try {
+    const r = await api('/api/rappels', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texte: $('#rp-texte').value, quand: $('#rp-quand').value }) });
+    if (r.error) throw new Error(r.error);
+    const ids = new Set((rp?.rappels ?? []).map(x => x.id));
+    rp = r; rpForm(false); renderRappels();
+    const neuf = r.rappels.find(x => !ids.has(x.id));
+    const li = neuf && $(`#rp-list [data-id="${CSS.escape(neuf.id)}"]`);
+    if (li) pulse(li); else if (neuf) toast(`Rappel ajouté pour ${rpQuand(neuf.quand)}`);
+  } catch (err) { const p = $('#rp-err'); p.textContent = err.message; p.hidden = false; }
+  finally { sub.disabled = false; }
+};
+async function loadRappels() {
+  try { const r = await api('/api/rappels'); rp = r.error ? null : r; } catch (e) { rp = null; }
+  renderRappels();
+}
+
 /* ---------- shell: tabs routed by the hash, the assistant one keystroke away ---------- */
 const TAB_OF = { projets: 'projets', portefeuille: 'projets', finances: 'finances', crm: 'crm', prospection: 'prospection', echanges: 'echanges', linkedin: 'linkedin', 'second-brain': 'brain', outils: 'outils', reglages: 'reglages', connexions: 'outils' };
 // a page of its own that still lights up its parent tab
@@ -6323,7 +6508,8 @@ renderDemo();
   cfg = await api('/api/config');
   chatBoot();
   draw();
-  await Promise.all([loadGraph(), loadTodo(), loadRuns(), loadProjects(), loadDecks(), loadDelegations(), loadReview(), loadCx(), loadCrm(), loadSante()]);
+  await Promise.all([loadGraph(), loadTodo(), loadRuns(), loadProjects(), loadDecks(), loadDelegations(), loadReview(), loadCx(), loadCrm(), loadSante(), loadRappels()]);
+  setInterval(loadRappels, 30e3);
   setInterval(loadSante, 10 * 60e3);
   setInterval(loadCx, 30e3);
   onEcHash();

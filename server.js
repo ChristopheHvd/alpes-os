@@ -50,6 +50,7 @@ import { makeBrainSync } from './lib/brainsync.js';
 import { makeMaj } from './lib/maj.js';
 import { makePartenaires, evenementFait, deposerEvenement } from './lib/partenaires.js';
 import { makeEchanges } from './lib/partage.js';
+import { makeRappels } from './lib/rappels.js';
 import { askClaude, fichesPartenaire, makeMemoire, makeSujets, reponseAgent, REPONSE_SCHEMA, REPONSE_SYSTEM, SUJETS_SCHEMA, SUJETS_SYSTEM } from './lib/echange.js';
 import { claudeActivity } from './lib/activity.js';
 import { makeSante } from './lib/sante.js';
@@ -474,6 +475,8 @@ async function standupContext(slot) {
     taches_reportees: todo.carried,
     plus_tard: todo.later,
     max_taches_actives: todo.max,
+    // reminders set at a day and hour: the day's plan has to leave room for them
+    rappels: rappels.list().rappels,
     projets: projects,
     agenda,
     agenda_erreur: agendaErreur,
@@ -984,6 +987,13 @@ const sante = makeSante({
   configFile: path.join(ROOT, 'config', 'sante.json'), exampleFile: path.join(ROOT, 'config', 'sante.example.json'),
   tokenFile: path.join(ROOT, 'credentials', 'github-sante.json'),
 });
+// Rappels — a nudge at a set day and hour, shown on Aujourd'hui when its time comes
+const rappels = makeRappels({ file: path.join(ROOT, 'output', 'rappels.json') });
+const rappelErr = (res, e) => res.status(e.status ?? 500).json({ error: e.message });
+app.get('/api/rappels', (req, res) => res.json(rappels.list()));
+app.post('/api/rappels', (req, res) => { try { res.json(rappels.add(req.body ?? {})); } catch (e) { rappelErr(res, e); } });
+app.post('/api/rappels/:id', (req, res) => { try { res.json(rappels.act(req.params.id, req.body ?? {})); } catch (e) { rappelErr(res, e); } });
+
 app.get('/api/sante', async (req, res) => {
   try { res.json(await sante.etat({ force: req.query.force === '1' })); }
   catch (e) { res.status(500).json({ error: e.message }); }
@@ -1218,6 +1228,7 @@ async function reviewContext({ since } = {}) {
     // most of them there, and a deadline coming up must be able to bring them back
     reportees_un_jour: todo.later.map((l, n) => { const z = board.someday().find(x => taskKey(x.t) === taskKey(l.t)); return { id: n + 1, t: l.t, ...(l.s ? { contexte: l.s } : {}), ...(z ? { reportee_le: z.at.slice(0, 10) } : {}) }; }),
     faites_aujourdhui: todo.items.filter(i => i.done).map(i => i.t),
+    rappels: rappels.list().rappels,
     plus_tard: todo.later.map(i => i.t),
     activite_claude_code: await claudeActivity({ since: midnight.getTime() }),
     notes_recentes: getGraph(cfg.secondBrain, cfg.brainFolders).nodes
