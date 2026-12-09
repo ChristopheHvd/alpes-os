@@ -447,6 +447,7 @@ function daysSince(iso) { return iso ? Math.floor((Date.now() - Date.parse(iso))
 
 async function standupContext(slot) {
   brainSync.sync();   // the other Mac may have closed tasks since: read the todo as it is on GitHub
+  rappelsVersTodo();
   const todo = readTodo(todoFile);
   const projects = listProjects(cfg.secondBrain).map(p => ({
     slug: p.slug, titre: p.title, stade: p.stage, prochaine_etape: p.next,
@@ -992,7 +993,24 @@ const rappels = makeRappels({ file: path.join(ROOT, 'output', 'rappels.json') })
 const rappelErr = (res, e) => res.status(e.status ?? 500).json({ error: e.message });
 app.get('/api/rappels', (req, res) => res.json(rappels.list()));
 app.post('/api/rappels', (req, res) => { try { res.json(rappels.add(req.body ?? {})); } catch (e) { rappelErr(res, e); } });
-app.post('/api/rappels/:id', (req, res) => { try { res.json(rappels.act(req.params.id, req.body ?? {})); } catch (e) { rappelErr(res, e); } });
+app.post('/api/rappels/:id', (req, res) => {
+  try {
+    const avant = rappels.get(req.params.id), out = rappels.act(req.params.id, req.body ?? {});
+    // done from its banner: its copy in the todo is ticked too
+    if (req.body?.action === 'fait' && avant?.todo) { try { setDone(todoFile, avant.texte); } catch (e) { /* no longer in the todo */ } }
+    res.json(out);
+  } catch (e) { rappelErr(res, e); }
+});
+// on its day, a reminder becomes a task of the todo (once); ticked there, it is done
+function rappelsVersTodo() {
+  try {
+    const doneKeys = new Set(recentDone(todoFile, 3).map(i => taskKey(i.t)));
+    const heure = q => { const [h, m] = q.slice(11).split(':'); return `${Number(h)} h${m === '00' ? '' : ' ' + m}`; };
+    rappels.synchroTodo({ add: r => addItem(todoFile, { t: r.texte, s: `rappel ${heure(r.quand)}` }), doneKeys, key: taskKey });
+  } catch (e) { console.error('rappels', e.message); }
+}
+setTimeout(rappelsVersTodo, 20e3).unref();
+setInterval(rappelsVersTodo, 15 * 60e3).unref();
 
 app.get('/api/sante', async (req, res) => {
   try { res.json(await sante.etat({ force: req.query.force === '1' })); }
@@ -1195,6 +1213,7 @@ const revCfg = { model: 'claude-haiku-5-5', weekdays: [1, 2, 3, 4, 5], from: 9, 
 const STOPPED = ['pause', 'terminé', 'archivé'];
 async function reviewContext({ since } = {}) {
   brainSync.sync();
+  rappelsVersTodo();
   const now = new Date();
   const midnight = new Date(now); midnight.setHours(0, 0, 0, 0);
   const todo = readTodo(todoFile);
