@@ -2,7 +2,7 @@
 // One page, one address (http://localhost:4545), a window onto the second brain,
 // the mailbox, the day's todo and headless micro-apps. It shows, it never stores truth.
 import express from 'express';
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -894,15 +894,10 @@ function integrate(reason) {
   if (!st.inbox && !st.processing && !reunionsWaiting()) return { error: 'rien à intégrer' };
   curatorRun = runner.start({
     app: CURATOR, action: CURATOR.actions[0], ...setting('curateur'),
-    brief: `Traite la file du Second Brain, brain/inbox, et les réunions de ${REUNIONS_DIR} (${reason}). Suis ton protocole exclusif : verrou atomique, arbre propre sur main, dépôts dans l'ordre (documents rangés dans Drive), lint, commit et push, archivage, libération du verrou. Si un événement est en conflit, laisse-le dans processing et explique le point à trancher.`,
+    brief: `Traite la file du Second Brain, brain/inbox, et les réunions de ${REUNIONS_DIR} (${reason}). Suis ton protocole exclusif : verrou atomique, main à jour (un arbre sale ne bloque pas : ne stage que tes propres chemins), dépôts dans l'ordre (documents rangés dans Drive), lint, commit et push, archivage, libération du verrou. Si un événement est en conflit, laisse-le dans processing et explique le point à trancher.`,
   });
   waitRun(curatorRun).then(() => bundle.settle());
   return { run: curatorRun };
-}
-// the curator stops on a dirty tree: don't spend a run finding that out every 2 hours
-function brainClean() {
-  try { return spawnSync('git', ['-C', cfg.secondBrain, 'status', '--porcelain'], { encoding: 'utf8', timeout: 5000 }).stdout.trim() === ''; }
-  catch { return false; }
 }
 // the clone on this Mac follows origin/main (lib/brainsync.js): before each stand-up and
 // review, every 30 minutes, and never while the curator works
@@ -911,7 +906,7 @@ const syncLog = () => { const s = brainSync.sync(); if (s.maj) console.log('seco
 setInterval(syncLog, 30 * 60e3).unref();
 setTimeout(syncLog, 20e3).unref();
 const runInfo = r => r && { id: r.id, status: r.status, startedAt: r.startedAt, endedAt: r.endedAt, tail: r.status === 'running' ? '' : r.output.slice(-600) };
-app.get('/api/sb/status', (req, res) => res.json({ ...bundle.status(), clean: brainClean(), sync: brainSync.status(), run: runInfo(curatorRun && runner.get(curatorRun.id)) }));
+app.get('/api/sb/status', (req, res) => res.json({ ...bundle.status(), sync: brainSync.status(), run: runInfo(curatorRun && runner.get(curatorRun.id)) }));
 app.post('/api/sb/integrate', (req, res) => {
   const r = integrate('demandé depuis le dashboard');
   r.error ? res.status(409).json(r) : res.json({ run: runInfo(r.run) });
@@ -955,7 +950,7 @@ async function brainPass() {
   try {
     bundle.flush();
     const st = bundle.status();
-    if ((st.inbox || reunionsWaiting()) && !st.locked && brainClean()) integrate('passage automatique');
+    if ((st.inbox || reunionsWaiting()) && !st.locked) integrate('passage automatique');
   } catch (e) { console.error('curator', e.message); }
 }
 setInterval(brainPass, 2 * 60 * 60e3).unref();
