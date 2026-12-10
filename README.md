@@ -102,13 +102,15 @@ L'envoi (`mail.send`, pour la prospection) exige une confirmation de l'appelant,
 en texte brut sans pixel de suivi, plafonné à `mail.dailyCap` envois par jour (15 par
 défaut), et refuse toute adresse qui a rebondi (`output/mail-sent.json`).
 
-### Liens SwissTransfer
+### Liens de partage kDrive
 
-Pour les fichiers trop lourds pour un mail (plus de 20 Mo), l'assistant crée un lien
-SwissTransfer, après validation sur une carte. Il faut un jeton API Infomaniak avec le scope
-`swisstransfer`, déposé dans `credentials/swisstransfer.json` : `{ "token": "…" }`
-(`cp credentials/swisstransfer.example.json credentials/swisstransfer.json`). Sans ce
-fichier, le jeton de `credentials/infomaniak.json` sert, s'il a aussi ce scope.
+Pour un fichier trop lourd pour un mail (plus de 20 Mo), l'assistant crée un lien de partage
+kDrive public valable 30 jours, après validation sur une carte. Le fichier doit être dans le
+kDrive synchronisé (`drive` dans `config/config.json`). Il faut un jeton API Infomaniak avec le
+scope `drive`, déposé dans `credentials/kdrive.json` : `{ "token": "…" }`
+(`cp credentials/kdrive.example.json credentials/kdrive.json`). Sans ce fichier, le jeton de
+`credentials/infomaniak.json` sert, s'il a aussi ce scope. `kdrive.driveId` (et `kdrive.rootId`,
+5 par défaut, le dossier que la synchro reflète) dans `config/config.json` désignent le kDrive.
 
 ### Mails et agendas pour les agents
 
