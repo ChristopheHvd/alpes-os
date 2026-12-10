@@ -11,7 +11,7 @@ import { getGraph, readNote } from './lib/brain.js';
 import { readTodo, writeTodo, completeCarried, addItem, tidyTodo, recentDone, snoozeTask, wakeTasks, setDone, setWip, taskKey } from './lib/todo.js';
 import { makeBoard, groupCards, pickWeekDay, dayShift, NO_PROJECT } from './lib/board.js';
 import { makeGoogle } from './lib/google.js';
-import { makeMail } from './lib/mail.js';
+import { makeMail, attachable } from './lib/mail.js';
 import { makeSendLog } from './lib/mailsend.js';
 import { makeInfomaniakCalendar } from './lib/calendar-infomaniak.js';
 import { makeProspection } from './lib/prospection.js';
@@ -160,6 +160,18 @@ status: draft
 # Délégations
 
 `;
+// What the chat agent hears when the agent it launched stops: first line is what the
+// page shows, the rest is for the agent to relay.
+const chatNews = (d, event) => [
+  event === 'pret' ? `L'agent a fini : ${d.tache}` : event === 'bloque' ? `L'agent a une question : ${d.tache}` : `L'agent a échoué : ${d.tache}`,
+  `Agent : ${d.id}`,
+  d.resume && `Résumé : ${d.resume}`,
+  d.question && `Sa question : ${d.question}`,
+  d.raison && event === 'echec' && `Raison : ${d.raison}`,
+  d.livrables?.length && `Fichiers produits (chemins absolus, joignables à un brouillon) :\n${d.livrables.map(f => `- ${path.join(ROOT, f)}`).join('\n')}`,
+  d.brouillons?.length && `Brouillons déposés : ${d.brouillons.map(b => `${b.to} « ${b.subject} »`).join(' ; ')}`,
+  `Dis-le à Christophe en une ou deux lignes. ${event === 'bloque' ? "Pose-lui sa question ; sa réponse se transmet avec repondre_agent." : ''}`,
+].filter(Boolean).join('\n');
 const delegations = makeDelegations(ROOT, {
   port: PORT, bin: cfg.claude.bin, secondBrain: cfg.secondBrain, maxMinutes: cfg.delegations?.maxMinutes,
   get model() { return setting('agents').model; },
@@ -172,6 +184,8 @@ const delegations = makeDelegations(ROOT, {
   onChange(d, event) {
     // a partner's mission run by an agent: its end decides what goes back (lib/partenaires.js)
     if (d.source?.type === 'mission') partenaires.surDelegation(d, event).catch(e => console.error('partenaires', e.message));
+    // a task the chat handed over: its outcome comes back into that conversation
+    if (d.chat && ['pret', 'bloque', 'echec'].includes(event)) chat.inject(d.chat, chatNews(d, event));
     if (event !== 'pret' && event !== 'bloque') return;
     const report = delegations.report(d.id).trim().slice(0, 12000);
     const block = [`## ${new Date().toISOString().slice(0, 10)} · ${d.tache}`, '',
@@ -628,7 +642,7 @@ app.post('/api/delegations', async (req, res) => {
   try {
     const slug = String(req.body?.tache ?? '').trim() ? projectSlug(req.body?.projet) : '';
     const dossier = slug ? await dossierFor({ tache: String(req.body.tache).trim(), slug }) : '';
-    res.json(delegations.create({ tache: req.body?.tache, contexte: req.body?.contexte, source: req.body?.source ?? null, projet: slug || null, dossier }));
+    res.json(delegations.create({ tache: req.body?.tache, contexte: req.body?.contexte, source: req.body?.source ?? null, projet: slug || null, dossier, chat: req.body?.chat ?? null }));
   }
   catch (e) { res.status(400).json({ error: e.message }); }
 });
@@ -642,17 +656,25 @@ app.post('/api/delegations/:id/:act', (req, res) => {
     res.status(404).json({ error: 'action inconnue' });
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
-// the only way out for a delegated agent: a draft, never a sent mail
+// the only way out for an agent, delegated or in the chat: a draft, never a sent mail.
+// Each may rewrite only its own drafts.
+const chatDrafts = new Map();   // chat id → ids of the drafts it made
 app.post('/api/mail/draft', async (req, res) => {
-  const { id, to, cc, subject, body, delegation } = req.body ?? {};
+  const { id, to, cc, bcc, subject, body, delegation, chat: chatOf, files } = req.body ?? {};
   if (!to || !subject || !body) return res.status(400).json({ error: 'destinataire, objet et corps sont requis' });
   if (!mail.status().hasDrafts) return res.status(403).json({ error: "la boîte mail n'est pas reliée : il manque le jeton Infomaniak (credentials/infomaniak.json). Note le texte du mail dans RAPPORT.md en attendant." });
   if (id && delegation && !delegations.ownsDraft(String(delegation), String(id))) return res.status(403).json({ error: "ce brouillon n'a pas été créé par cette tâche : tu ne peux modifier que les tiens" });
+  if (id && !delegation && !chatDrafts.get(String(chatOf))?.has(String(id))) return res.status(403).json({ error: "ce brouillon n'a pas été créé dans cette conversation : tu ne peux modifier que les tiens" });
   try {
-    const d = id ? await mail.updateDraft(String(id), { to, cc, subject, body }) : await mail.createDraft({ to, cc, subject, body });
+    const out = path.join(ROOT, 'output');
+    const own = delegation ? delegations.get(String(delegation)) : null;
+    const paths = attachable(files, { base: own ? path.join(ROOT, own.dossier) : cfg.secondBrain, roots: [cfg.secondBrain, driveRoot, out] });
+    const m = { to, cc, bcc, subject, body, files: paths };
+    const d = id ? await mail.updateDraft(String(id), m) : await mail.createDraft(m);
     if (delegation) delegations.noteDraft(String(delegation), { to, subject, id: d.id });
+    else if (chatOf) { if (!chatDrafts.has(String(chatOf))) chatDrafts.set(String(chatOf), new Set()); chatDrafts.get(String(chatOf)).add(d.id); }
     res.json(d);
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  } catch (e) { res.status(/introuvable|hors des|refusée|trop lourde/.test(e.message) ? 400 : 500).json({ error: e.message }); }
 });
 
 app.post('/api/calendar/event', async (req, res) => {

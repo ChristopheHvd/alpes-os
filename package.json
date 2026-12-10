@@ -1,6 +1,6 @@
 {
   "name": "alpes-os",
-  "version": "5.20.1",
+  "version": "5.21.0",
   "private": true,
   "description": "AlpesOS — local command centre (ARMS)",
   "type": "module",
