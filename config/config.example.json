@@ -2,6 +2,7 @@
   "port": 4545,
   "secondBrain": "/chemin/vers/second-brain",
   "drive": "/Users/<vous>/Documents/Kdrive-AlpesIA/ALPES IA",
+  "kdrive": { "driveId": 2924963, "rootId": 5 },
   "brainFolders": [
     "brain",
     "skills",

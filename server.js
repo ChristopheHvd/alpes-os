@@ -12,7 +12,7 @@ import { readTodo, writeTodo, completeCarried, addItem, tidyTodo, recentDone, sn
 import { makeBoard, groupCards, pickWeekDay, dayShift, NO_PROJECT } from './lib/board.js';
 import { makeGoogle } from './lib/google.js';
 import { makeMail, attachable } from './lib/mail.js';
-import { makeSwissTransfer } from './lib/swisstransfer.js';
+import { makeKdriveLink } from './lib/kdrive-link.js';
 import { makeSendLog } from './lib/mailsend.js';
 import { makeInfomaniakCalendar } from './lib/calendar-infomaniak.js';
 import { makeProspection } from './lib/prospection.js';
@@ -678,16 +678,18 @@ app.post('/api/mail/draft', async (req, res) => {
   } catch (e) { res.status(/introuvable|hors des|refusée|trop lourde/.test(e.message) ? 400 : 500).json({ error: e.message }); }
 });
 
-// A SwissTransfer link for files too heavy for a mail. Only the chat reaches it,
-// after a click on its card: it publishes the files to anyone holding the link.
-const swiss = makeSwissTransfer(path.join(ROOT, 'credentials'));
-app.post('/api/swisstransfer', async (req, res) => {
-  const { files, titre, message } = req.body ?? {};
+// A kDrive share link for a file too heavy for a mail. Only the chat reaches it,
+// after a click on its card: anyone holding the link can download the file.
+const kdriveLink = makeKdriveLink(path.join(ROOT, 'credentials'), {
+  // the kDrive of alpes-ia.fr unless config.json names another
+  driveId: cfg.kdrive?.driveId ?? 2924963, rootId: cfg.kdrive?.rootId, syncRoot: driveRoot && path.dirname(driveRoot),
+});
+app.post('/api/kdrive/link', async (req, res) => {
   try {
-    const paths = attachable(files, { base: cfg.secondBrain, roots: [cfg.secondBrain, driveRoot, path.join(ROOT, 'output')], max: Infinity });
-    if (!paths.length) return res.status(400).json({ error: 'aucun fichier à partager' });
-    res.json(await swiss.share({ files: paths, title: titre, message }));
-  } catch (e) { res.status(/^SwissTransfer/.test(e.message) ? 502 : 400).json({ error: e.message }); }
+    const [file] = attachable(req.body?.fichier, { base: driveRoot, roots: [driveRoot], max: Infinity });
+    if (!file) return res.status(400).json({ error: 'aucun fichier à partager' });
+    res.json(await kdriveLink.share(file));
+  } catch (e) { res.status(/^kDrive /.test(e.message) ? 502 : 400).json({ error: e.message }); }
 });
 
 app.post('/api/calendar/event', async (req, res) => {
