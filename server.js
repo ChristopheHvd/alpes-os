@@ -12,6 +12,7 @@ import { readTodo, writeTodo, completeCarried, addItem, tidyTodo, recentDone, sn
 import { makeBoard, groupCards, pickWeekDay, dayShift, NO_PROJECT } from './lib/board.js';
 import { makeGoogle } from './lib/google.js';
 import { makeMail, attachable } from './lib/mail.js';
+import { makeSwissTransfer } from './lib/swisstransfer.js';
 import { makeSendLog } from './lib/mailsend.js';
 import { makeInfomaniakCalendar } from './lib/calendar-infomaniak.js';
 import { makeProspection } from './lib/prospection.js';
@@ -44,7 +45,7 @@ import { makePropositions, moneyKey, same } from './lib/propositions.js';
 import { assemble, namesOf, mentions, journalEntries } from './lib/dossier.js';
 import { makeReview, SYSTEM as REVIEW_SYSTEM } from './lib/review.js';
 import { makeFinanceCheck, listInvoices, moneyLines, SYSTEM as FINANCE_CHECK_SYSTEM } from './lib/finance-check.js';
-import { makeReglages, pick, MODELS, EFFORTS } from './lib/reglages.js';
+import { makeReglages, pick, fill, MODELS, EFFORTS } from './lib/reglages.js';
 import { actives as routinesOn, reprise as routinesReprise } from './lib/routines.js';
 import { makeBrainSync } from './lib/brainsync.js';
 import { makeMaj } from './lib/maj.js';
@@ -144,7 +145,7 @@ const chat = makeChat(ROOT, {
   port: PORT, bin: cfg.claude.bin, log: chatLog,
   get model() { return setting('assistant').model; },
   get effort() { return setting('assistant').effort; },
-  get system() { return reglages.prompt('assistant', CHAT_SYSTEM); },
+  get system() { return fill(reglages.prompt('assistant', CHAT_SYSTEM), { drive: driveRoot }); },
 });
 setInterval(() => chat.sweep(), 5 * 60e3).unref();
 // Délégations: a todo task handed to a background agent. Each finished pass is
@@ -675,6 +676,18 @@ app.post('/api/mail/draft', async (req, res) => {
     else if (chatOf) { if (!chatDrafts.has(String(chatOf))) chatDrafts.set(String(chatOf), new Set()); chatDrafts.get(String(chatOf)).add(d.id); }
     res.json(d);
   } catch (e) { res.status(/introuvable|hors des|refusée|trop lourde/.test(e.message) ? 400 : 500).json({ error: e.message }); }
+});
+
+// A SwissTransfer link for files too heavy for a mail. Only the chat reaches it,
+// after a click on its card: it publishes the files to anyone holding the link.
+const swiss = makeSwissTransfer(path.join(ROOT, 'credentials'));
+app.post('/api/swisstransfer', async (req, res) => {
+  const { files, titre, message } = req.body ?? {};
+  try {
+    const paths = attachable(files, { base: cfg.secondBrain, roots: [cfg.secondBrain, driveRoot, path.join(ROOT, 'output')], max: Infinity });
+    if (!paths.length) return res.status(400).json({ error: 'aucun fichier à partager' });
+    res.json(await swiss.share({ files: paths, title: titre, message }));
+  } catch (e) { res.status(/^SwissTransfer/.test(e.message) ? 502 : 400).json({ error: e.message }); }
 });
 
 app.post('/api/calendar/event', async (req, res) => {

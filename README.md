@@ -102,6 +102,14 @@ L'envoi (`mail.send`, pour la prospection) exige une confirmation de l'appelant,
 en texte brut sans pixel de suivi, plafonné à `mail.dailyCap` envois par jour (15 par
 défaut), et refuse toute adresse qui a rebondi (`output/mail-sent.json`).
 
+### Liens SwissTransfer
+
+Pour les fichiers trop lourds pour un mail (plus de 20 Mo), l'assistant crée un lien
+SwissTransfer, après validation sur une carte. Il faut un jeton API Infomaniak avec le scope
+`swisstransfer`, déposé dans `credentials/swisstransfer.json` : `{ "token": "…" }`
+(`cp credentials/swisstransfer.example.json credentials/swisstransfer.json`). Sans ce
+fichier, le jeton de `credentials/infomaniak.json` sert, s'il a aussi ce scope.
+
 ### Mails et agendas pour les agents
 
 `node scripts/boite.js` donne à n'importe quel agent (Claude, Codex, un script) une
