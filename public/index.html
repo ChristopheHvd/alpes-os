@@ -3943,7 +3943,13 @@ const CHAT_TOOLS = {
   lire_suivi_commercial: ['Regarde le suivi commercial', a => `Suivi commercial de ${esc(a.partenaire)}`, 'le suivi commercial'],
   maj_affaire: ["Prépare la mise à jour d'une affaire", () => "Proposition : mise à jour d'une affaire"],
   ajouter_au_suivi: ['Prépare un ajout au suivi', a => `Proposition : ${esc({ note: 'note', tache: 'tâche', contact: 'contact', compte_rendu: 'compte rendu' }[a.quoi] ?? 'ajout')}`],
-  WebSearch: ['Cherche sur le web', a => `Recherche web « ${esc(a.query)} »`, 'le web'],
+  // a fourth entry: a write done without a card, said in the past tense once the turn ends
+  creer_brouillon_mail: ['Dépose un brouillon', a => `Brouillon « ${esc(a.objet)} »${a.pieces_jointes?.length ? ` · ${a.pieces_jointes.length} pièce${a.pieces_jointes.length > 1 ? 's' : ''} jointe${a.pieces_jointes.length > 1 ? 's' : ''}` : ''}`, null, 'déposé un brouillon'],
+  modifier_brouillon_mail: ['Retouche un brouillon', a => `Brouillon « ${esc(a.objet)} »`, null, 'retouché un brouillon'],
+  confier_a_un_agent: ['Prépare une délégation', a => `Proposition : agent « ${esc(a.tache)} »`],
+  repondre_agent: ["Répond à l'agent", () => "Réponse transmise à l'agent"],
+  voir_agent: ["Regarde l'agent", () => "État de l'agent", 'les agents'],
+    WebSearch: ['Cherche sur le web', a => `Recherche web « ${esc(a.query)} »`, 'le web'],
   WebFetch: ['Lit une page web', a => `Lecture ${chatPath(a.url)}`, 'le web'],
   Read: ['Lit un fichier', a => `Lecture ${chatPath(a.file_path)}`, 'des fichiers'],
   Grep: ['Cherche dans les fichiers', a => `Recherche « ${esc(a.pattern)} »`, 'des fichiers'],
@@ -3959,10 +3965,10 @@ function chatActStart() {
 }
 function chatActTool(m) {
   if (CHAT_QUIET.has(m.name)) return;
-  const [live, step, what] = CHAT_TOOLS[m.name] ?? ['Travaille', () => esc(m.name.replace(/_/g, ' ')), null];
+  const [live, step, what, did] = CHAT_TOOLS[m.name] ?? ['Travaille', () => esc(m.name.replace(/_/g, ' ')), null];
   const a = m.input ?? {};
   if (!chatAct) chatActStart();
-  chatAct.steps.push({ what: typeof what === 'function' ? what(a) : what });
+  chatAct.steps.push({ what: typeof what === 'function' ? what(a) : what, did });
   // a call queued behind an open card isn't running: the agent waits on the user
   if (!chatThread.querySelector('.ask .row')) {
     chatAct.el.querySelector('.actv').classList.add('run');
@@ -3982,7 +3988,9 @@ function chatActSettle(final) {
   const what = [...new Set(a.steps.map(s => s.what).filter(Boolean))];
   const list = what.length > 1 ? what.slice(0, -1).join(', ') + ' et ' + what.at(-1) : what[0];
   a.el.querySelector('.actv').classList.remove('run');
-  a.el.querySelector('.lbl').textContent = list ? `A consulté ${list}` : `A préparé ${a.steps.length > 1 ? a.steps.length + ' propositions' : 'une proposition'}`;
+  const did = [...new Set(a.steps.map(s => s.did).filter(Boolean))];
+  a.el.querySelector('.lbl').textContent = did.length ? 'A ' + [list && `consulté ${list}`, ...did].filter(Boolean).join(' et ')
+    : list ? `A consulté ${list}` : `A préparé ${a.steps.length > 1 ? a.steps.length + ' propositions' : 'une proposition'}`;
 }
 
 function chatCard(m) {
@@ -4018,7 +4026,7 @@ function chatConnect() {
       // the agent's prose arrives token by token; keep appending to one block
       if (!botEl) { chatActSettle(false); botEl = chatAdd('bot', ''); botEl.dataset.raw = ''; }
       botEl.dataset.raw += m.text;
-      botEl.innerHTML = md(botEl.dataset.raw);
+      botEl.innerHTML = md(botEl.dataset.raw.replace(/(^|\n)[ \t]*Protected by Tegvia[ \t]*(\n+|$)/g, '$1'));
       chatThread.scrollTop = chatThread.scrollHeight;
       return;
     }
