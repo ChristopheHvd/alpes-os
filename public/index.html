@@ -2137,14 +2137,8 @@ boardEl.addEventListener('drop', async e => {
 });
 $('#newtodo').addEventListener('keydown', async e => {
   if (e.key !== 'Enter' || !e.target.value.trim()) return;
-  let t = e.target.value.trim(), p = '';
-  if (t.endsWith('!!')) { p = 'h'; t = t.slice(0, -2).trim(); } else if (t.endsWith('!')) { p = 'm'; t = t.slice(0, -1).trim(); }
-  // « Projet : tâche » (or « Projet — tâche ») files it under the project's card; the colon
-  // only counts when what comes before it is a project already on the board
-  const known = new Set(Object.values(bd?.cols ?? {}).flat().map(c => (c.proj || '').toLowerCase()).filter(Boolean));
-  const dash = t.split(' — '), colon = t.match(/^(.+?)\s+:\s+(.+)$/);
-  const [s, text] = dash.length > 1 ? [dash[0], dash.slice(1).join(' — ')]
-    : colon && known.has(colon[1].trim().toLowerCase()) ? [colon[1].trim(), colon[2]] : ['', t];
+  // « Projet : tâche » files it under that project's card, new or known (public/quick-task.js)
+  const { t: text, s, p } = window.parseQuickTask(e.target.value, Object.values(bd?.cols ?? {}).flat().map(c => c.proj));
   e.target.value = '';
   const r = await api('/api/todo/add', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t: text, s, p }) }).catch(err => ({ error: err.message }));
   if (r.error) { toast(r.error, true); return; }
@@ -6543,6 +6537,7 @@ renderDemo();
   onRgHash();
 })();
 </script>
+<script type="module" src="/quick-task.js"></script>
 <script type="module">
 import { mountPaperSky } from '/paper-sky.js';
 mountPaperSky(document.querySelector('.paper-sky'));
