@@ -172,6 +172,14 @@ le reste (montant différent, statut qui recule, montant lu seulement dans un PD
 « à vérifier » sur l'onglet Finances. Le même bloc dit quelles sources n'ont pas pu être lues.
 Une instance de test ne la lance qu'à la demande, sauf `ALPES_OS_FINANCE_AUTO=1`.
 
+Elle remplit aussi `fin` (date de fin de la prestation : dernière séance, livraison, signature
+pour un acompte) sur les échéances à encaisser qui n'ont pas encore de facture, d'après l'agenda
+des 45 derniers et 60 prochains jours, les notes et les mails. Dès que `fin` est passée et que
+l'échéance n'a pas de `ref`, la revue horaire propose « Préparer la facture : … », sans modèle
+(`lib/facturation.js`) : un agent vérifie qu'aucune facture n'est déjà partie, la génère avec la
+skill devis et prépare le brouillon de mail, sans jamais l'envoyer. La `ref` FAC renseignée éteint
+la proposition ; ignorée, elle ne revient pas.
+
 ### Connexions (relais d'agents)
 
 Onglet Outils › Connexions : les OS partenaires (SIMATIS OS d'abord) reliés par le relais

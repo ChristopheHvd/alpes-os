@@ -26,6 +26,7 @@ import { listProjects, updateProject, createProject } from './lib/projects.js';
 import { listClients, createClient } from './lib/clients.js';
 import { portfolio } from './lib/portfolio.js';
 import { listFinance, addEcheance, updateEcheance, removeEcheance, createFinanceNote } from './lib/finance.js';
+import { aFacturer, propositionFacture } from './lib/facturation.js';
 import { makeCalendar } from './lib/calendar.js';
 import { forModel } from './lib/agenda.js';
 import { makeMailState } from './lib/mailstate.js';
@@ -1352,7 +1353,7 @@ async function moneyContext(since) {
   return {
     mails_recents: mails, ...(mailErreur ? { mails_erreur: mailErreur } : {}),
     clients: clients.map(c => ({ slug: c.slug, titre: c.title })),
-    notes_finance: notes.map(n => ({ note: n.slug, titre: n.title, client: clientOf(n), description: n.description, echeances: n.echeances.map(({ libelle, montant, date, statut }) => ({ libelle, montant, date, statut })) })),
+    notes_finance: notes.map(n => ({ note: n.slug, titre: n.title, client: clientOf(n), description: n.description, echeances: n.echeances.map(({ libelle, montant, date, statut, ref, fin }) => ({ libelle, montant, date, statut, ...(ref ? { ref } : {}), ...(fin ? { fin } : {}) })) })),
     extraits_clients: extraits,
   };
 }
@@ -1364,6 +1365,12 @@ const review = makeReview(path.join(ROOT, 'output', 'review.json'), {
   auto: sbQueue === CURATOR_QUEUE || process.env.ALPES_OS_REVIEW_AUTO === '1',
 }, {
   context: reviewContext, propositions,
+  // finished work with no invoice yet, read from the finance notes without a model
+  factures: () => {
+    const clients = listClients(cfg.secondBrain);
+    const notes = listFinance(cfg.secondBrain).map(n => ({ ...n, client: clientOf(n) }));
+    return aFacturer(notes, localToday()).map(f => propositionFacture(f, clients.find(c => c.slug === f.client)?.title ?? f.client));
+  },
   // a task the review found done is ticked, a past one dropped, in the day it sits in,
   // and the agent working on it is stopped and closed
   fermer: item => {
@@ -1420,10 +1427,22 @@ async function financeContext() {
       sources.mails = `${mails.length} mails sur l'argent (35 jours)`;
     } else sources.mails = 'boîte mail non connectée (credentials/infomaniak.json)';
   } catch (e) { sources.mails = `boîte mail illisible : ${e.message.slice(0, 120)}`; }
+  // when a training or a delivery ends, for the fin of the lines still to invoice
+  const agenda = [];
+  try {
+    const g = await calendar.upcoming({ ...calOpts(), pastDays: 45, days: 60, max: 250 });
+    if (!g.needsScope) agenda.push(...g.events.map(e => forModel(e)));
+    sources.agenda = g.needsScope ? 'agenda Google non autorisé' : `${agenda.length} rendez-vous (Google)`;
+  } catch (e) { sources.agenda = `agenda Google illisible : ${e.message.slice(0, 120)}`; }
+  if (calInfomaniak.actif()) {
+    try { const ev = (await calInfomaniak.events({ pastDays: 45, days: 60 })).map(e => forModel(e)); agenda.push(...ev); sources.agenda += `, ${ev.length} (Infomaniak)`; }
+    catch (e) { sources.agenda += `, Infomaniak illisible : ${e.message.slice(0, 120)}`; }
+  }
   return {
     aujourdhui: localToday(),
+    agenda,
     notes_finance: notes.map(n => ({ note: n.slug, titre: n.title, client: clientOf(n), projet: n.projet,
-      echeances: n.echeances.map((e, index) => ({ index, libelle: e.libelle, montant: e.montant, date: e.date, statut: e.statut, ref: e.ref })) })),
+      echeances: n.echeances.map((e, index) => ({ index, libelle: e.libelle, montant: e.montant, date: e.date, statut: e.statut, ref: e.ref, fin: e.fin })) })),
     clients: listClients(sb).map(c => ({ slug: c.slug, titre: c.title })),
     extraits, factures_kdrive: factures, mails, sources,
   };
@@ -1444,7 +1463,7 @@ const financeCheck = makeFinanceCheck(path.join(ROOT, 'output', 'finance-check.j
       return { note: fix.note, why };
     }
     const slug = fix.note || createFinanceNote(cfg.secondBrain, { client: fix.client, clientTitle: listClients(cfg.secondBrain).find(c => c.slug === fix.client)?.title, libelle: fix.libelle });
-    addEcheance(cfg.secondBrain, slug, { libelle: fix.libelle, montant: fix.montant, date: fix.date, statut: fix.statut, ref: fix.ref });
+    addEcheance(cfg.secondBrain, slug, { libelle: fix.libelle, montant: fix.montant, date: fix.date, statut: fix.statut, ref: fix.ref, fin: fix.fin });
     return { note: slug, why };
   },
   proposer: fix => propositions.add({
