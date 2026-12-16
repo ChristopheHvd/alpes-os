@@ -12,7 +12,12 @@
 //   node scripts/boite.js mail recents [--jours 7] [--max 60]
 //   node scripts/boite.js mail cherche <texte> [--jours 365] [--max 20] [--dossiers INBOX,SENT,ARCHIVE]
 //   node scripts/boite.js mail lire <fil> [--derniers 5] [--max-car 4000]
-//   node scripts/boite.js mail brouillon --a <adresses> --objet <objet> [--cc <adresses>] < texte.txt
+//   node scripts/boite.js mail brouillon --a <adresses> --objet <objet> [--cc <adresses>] [--texte] [--sans-signature] < texte.txt
+//     HTML by default: the text becomes paragraphs (links clickable) followed by the mailbox's
+//     default signature. --html: stdin is already HTML. --texte: plain text, no signature.
+//   node scripts/boite.js contacts cherche <nom ou adresse> [--max 20]
+//     Infomaniak address book. Token: INFOMANIAK_CONTACTS_TOKEN, ~/.config/alpesia/infomaniak.json
+//     contactsToken, else the mail token (it needs the « contacts » scope).
 //   node scripts/boite.js agenda [--jours 14] [--passe 0]
 //
 // Output: JSON on stdout. Errors: JSON { erreur } on stdout, exit code 1.
@@ -21,6 +26,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { makeMail } from '../lib/mail.js';
+import { makeContacts } from '../lib/contacts.js';
 import { makeInfomaniakCalendar } from '../lib/calendar-infomaniak.js';
 import { makeGoogle } from '../lib/google.js';
 import { makeCalendar } from '../lib/calendar.js';
@@ -32,6 +38,7 @@ const mailCfg = { folder: 'INBOX', ...(cfg.mail ?? {}) };
 mailCfg.mailbox = process.env.INFOMANIAK_MAILBOX || mailCfg.mailbox || 'christophe@alpes-ia.fr';
 const home = (() => { try { return JSON.parse(fs.readFileSync(path.join(os.homedir(), '.config', 'alpesia', 'infomaniak.json'), 'utf8')); } catch { return {}; } })();
 const mailToken = process.env.INFOMANIAK_TOKEN || home.token || null;
+const contactsToken = process.env.INFOMANIAK_CONTACTS_TOKEN || home.contactsToken || mailToken;
 const calToken = process.env.INFOMANIAK_CALENDAR_TOKEN || home.calendarToken || process.env.INFOMANIAK_TOKEN || home.token || null;
 const source = (given, file) => given ? 'env ou ~/.config/alpesia' : fs.existsSync(path.join(CRED, file)) ? `alpes-os/credentials/${file}` : null;
 
@@ -74,6 +81,7 @@ try {
     out({
       mail_pro: { boite: mailCfg.mailbox, jeton: source(mailToken, 'infomaniak.json') },
       agenda_pro: { jeton: source(calToken, 'infomaniak-calendar.json') },
+      contacts_pro: { jeton: contactsToken ? (process.env.INFOMANIAK_CONTACTS_TOKEN || home.contactsToken ? 'jeton contacts dédié' : 'jeton du mail') : null },
       agenda_google_alpesos: { autorise: makeGoogle(CRED, cfg.port ?? 4545).status().hasCalendar, agendas: cfg.calendar?.calendars ?? ['primary'] },
       perso: 'Gmail et Google Calendar perso (havard.christophe@gmail.com) : connecteurs Google de l’agent ; l’agenda Google est aussi lu ici si AlpesOS a l’autorisation',
     });
@@ -90,10 +98,14 @@ try {
     if (!to || !subject) throw new Error('mail brouillon --a <adresses> --objet <objet> < texte (le texte arrive sur l’entrée standard)');
     const body = fs.readFileSync(0, 'utf8');
     if (!body.trim()) throw new Error('texte du brouillon vide (à passer sur l’entrée standard)');
-    out({ ...(await mail().createDraft({ to, cc: flag('cc'), subject, body })), envoye: false });
+    const texte = args.includes('--texte'), html = args.includes('--html');
+    out({ ...(await mail().createDraft({ to, cc: flag('cc'), subject, body: html ? '' : body, html: html ? body : undefined, texte, signature: !args.includes('--sans-signature') })), envoye: false });
+  } else if (cmd === 'contacts' && sub === 'cherche') {
+    if (!rest.length) throw new Error('contacts cherche <nom ou adresse>');
+    out(await makeContacts(contactsToken).search(rest.join(' '), { max: num('max', 20) }));
   } else if (cmd === 'agenda') {
     out(await agenda({ jours: num('jours', 14), passe: num('passe', 0) }));
   } else {
-    throw new Error('usage : comptes | mail recents | mail cherche <texte> | mail lire <fil> | mail brouillon | agenda (voir l’en-tête de scripts/boite.js)');
+    throw new Error('usage : comptes | mail recents | mail cherche <texte> | mail lire <fil> | mail brouillon | contacts cherche | agenda (voir l’en-tête de scripts/boite.js)');
   }
 } catch (e) { fail(e); }
