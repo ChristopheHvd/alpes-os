@@ -16,8 +16,8 @@
 //     HTML by default: the text becomes paragraphs (links clickable) followed by the mailbox's
 //     default signature. --html: stdin is already HTML. --texte: plain text, no signature.
 //   node scripts/boite.js contacts cherche <nom ou adresse> [--max 20]
-//     Infomaniak address book. Token: INFOMANIAK_CONTACTS_TOKEN, ~/.config/alpesia/infomaniak.json
-//     contactsToken, else the mail token (it needs the « contacts » scope).
+//     Infomaniak address book. Token: INFOMANIAK_CONTACTS_TOKEN, contactsToken in
+//     ~/.config/alpesia/infomaniak.json or credentials/infomaniak.json, else the mail token.
 //   node scripts/boite.js agenda [--jours 14] [--passe 0]
 //
 // Output: JSON on stdout. Errors: JSON { erreur } on stdout, exit code 1.
@@ -38,7 +38,9 @@ const mailCfg = { folder: 'INBOX', ...(cfg.mail ?? {}) };
 mailCfg.mailbox = process.env.INFOMANIAK_MAILBOX || mailCfg.mailbox || 'christophe@alpes-ia.fr';
 const home = (() => { try { return JSON.parse(fs.readFileSync(path.join(os.homedir(), '.config', 'alpesia', 'infomaniak.json'), 'utf8')); } catch { return {}; } })();
 const mailToken = process.env.INFOMANIAK_TOKEN || home.token || null;
-const contactsToken = process.env.INFOMANIAK_CONTACTS_TOKEN || home.contactsToken || mailToken;
+const cred = (() => { try { return JSON.parse(fs.readFileSync(path.join(CRED, 'infomaniak.json'), 'utf8')); } catch { return {}; } })();
+// Same order as the mail client: a dedicated contacts token, else the mail token wherever it lives.
+const contactsToken = process.env.INFOMANIAK_CONTACTS_TOKEN || home.contactsToken || cred.contactsToken || mailToken || cred.token || null;
 const calToken = process.env.INFOMANIAK_CALENDAR_TOKEN || home.calendarToken || process.env.INFOMANIAK_TOKEN || home.token || null;
 const source = (given, file) => given ? 'env ou ~/.config/alpesia' : fs.existsSync(path.join(CRED, file)) ? `alpes-os/credentials/${file}` : null;
 
@@ -81,7 +83,7 @@ try {
     out({
       mail_pro: { boite: mailCfg.mailbox, jeton: source(mailToken, 'infomaniak.json') },
       agenda_pro: { jeton: source(calToken, 'infomaniak-calendar.json') },
-      contacts_pro: { jeton: contactsToken ? (process.env.INFOMANIAK_CONTACTS_TOKEN || home.contactsToken ? 'jeton contacts dédié' : 'jeton du mail') : null },
+      contacts_pro: { jeton: contactsToken ? (process.env.INFOMANIAK_CONTACTS_TOKEN || home.contactsToken || cred.contactsToken ? 'jeton contacts dédié' : 'jeton du mail') : null },
       agenda_google_alpesos: { autorise: makeGoogle(CRED, cfg.port ?? 4545).status().hasCalendar, agendas: cfg.calendar?.calendars ?? ['primary'] },
       perso: 'Gmail et Google Calendar perso (havard.christophe@gmail.com) : connecteurs Google de l’agent ; l’agenda Google est aussi lu ici si AlpesOS a l’autorisation',
     });
