@@ -53,6 +53,7 @@ import { makeMaj } from './lib/maj.js';
 import { makePartenaires, evenementFait, deposerEvenement } from './lib/partenaires.js';
 import { makeEchanges } from './lib/partage.js';
 import { makeRappels } from './lib/rappels.js';
+import { makeDepotMobile } from './lib/depot-mobile.js';
 import { askClaude, fichesPartenaire, makeMemoire, makeSujets, reponseAgent, REPONSE_SCHEMA, REPONSE_SYSTEM, SUJETS_SCHEMA, SUJETS_SYSTEM } from './lib/echange.js';
 import { claudeActivity } from './lib/activity.js';
 import { makeSante } from './lib/sante.js';
@@ -1044,6 +1045,21 @@ function rappelsVersTodo() {
 }
 setTimeout(rappelsVersTodo, 20e3).unref();
 setInterval(rappelsVersTodo, 15 * 60e3).unref();
+
+// Professional tasks sent from the phone (Alpes Reminder) through the Cloudflare drop box:
+// with a time they become reminders, without one they go straight into today's todo.
+const depotMobile = makeDepotMobile({
+  credentials: path.join(ROOT, 'credentials', 'depot-mobile.json'),
+  state: path.join(ROOT, 'output', 'depot-mobile.json'),
+  classer: t => {
+    const texte = t.projet ? `${t.projet} : ${t.texte}` : t.texte;
+    if (t.quand) rappels.add({ texte, quand: t.quand });
+    else addItem(todoFile, { t: t.texte, s: t.projet, p: t.priorite });
+  },
+});
+const depotMobilePasse = () => depotMobile.passe().then(r => { if (r.classees) rappelsVersTodo(); }).catch(e => console.error('depot-mobile', e.message));
+setTimeout(depotMobilePasse, 30e3).unref();
+setInterval(depotMobilePasse, 2 * 60e3).unref();
 
 app.get('/api/sante', async (req, res) => {
   try { res.json(await sante.etat({ force: req.query.force === '1' })); }
