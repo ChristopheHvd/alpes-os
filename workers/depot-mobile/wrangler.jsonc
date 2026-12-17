@@ -1,0 +1,16 @@
+// Drop box between Alpes Reminder (phone) and AlpesOS (Mac, loopback only).
+// The phone deposits with DEPOT_TOKEN; AlpesOS reads and clears with RELEVE_TOKEN.
+//   npx wrangler d1 create alpes-depot-mobile --location weur   → paste database_id below
+//   npx wrangler d1 execute alpes-depot-mobile --remote --file schema.sql
+//   npx wrangler secret put DEPOT_TOKEN && npx wrangler secret put RELEVE_TOKEN
+//   npx wrangler deploy
+{
+  "name": "alpes-depot-mobile",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "d1_databases": [
+    { "binding": "DB", "database_name": "alpes-depot-mobile", "database_id": "A_RENSEIGNER" }
+  ],
+  "observability": { "enabled": true }
+}
