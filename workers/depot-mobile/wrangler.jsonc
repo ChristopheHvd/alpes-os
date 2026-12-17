@@ -1,7 +1,9 @@
 // Drop box between Alpes Reminder (phone) and AlpesOS (Mac, loopback only).
-// The phone deposits with DEPOT_TOKEN; AlpesOS reads and clears with RELEVE_TOKEN.
+// The phone deposits with DEPOT_TOKEN; each Mac's AlpesOS reads and clears with its own
+// RELEVE_TOKEN… secret (RELEVE_TOKEN on the MacBook, RELEVE_TOKEN_MINI on the Mac mini).
 //   npx wrangler d1 create alpes-depot-mobile --location weur   → paste database_id below
 //   npx wrangler d1 execute alpes-depot-mobile --remote --file schema.sql
+//   (existing database: npx wrangler d1 execute alpes-depot-mobile --remote --file migration-2-bail.sql)
 //   npx wrangler secret put DEPOT_TOKEN && npx wrangler secret put RELEVE_TOKEN
 //   npx wrangler deploy
 {
