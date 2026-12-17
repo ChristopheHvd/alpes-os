@@ -6,5 +6,7 @@ CREATE TABLE IF NOT EXISTS taches (
   quand TEXT,                   -- local wall-clock 'YYYY-MM-DDTHH:MM', or NULL for "today"
   projet TEXT NOT NULL DEFAULT '',
   priorite TEXT NOT NULL DEFAULT '',  -- '', 'm' (important) or 'h' (urgent), as in the todo
-  recue TEXT NOT NULL           -- ISO time the Worker stored it
+  recue TEXT NOT NULL,          -- ISO time the Worker stored it
+  prise_par TEXT,               -- read token name of the Mac that took it
+  prise_a INTEGER               -- when (ms), the lease runs out 5 minutes later
 );
