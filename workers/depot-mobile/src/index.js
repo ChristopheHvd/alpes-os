@@ -1,17 +1,19 @@
 // Drop box for professional tasks sent from the phone. Two tokens with two powers: the one
 // in the phone app can only add a task (a leaked phone token lets someone add tasks, never
-// read them); the ones on the Macs read the waiting tasks and delete those they have filed.
+// read them); the ones on the Macs read the waiting tasks and acknowledge those they have filed.
 // Each Mac running AlpesOS has its own read token (secret RELEVE_TOKEN, RELEVE_TOKEN_MINI…,
-// any secret whose name starts with RELEVE_TOKEN). Taking tasks leases them to that Mac for
-// a few minutes, so two Macs picking up at the same moment never file the same task twice.
+// any secret whose name starts with RELEVE_TOKEN), and every Mac gets every task: a reminder
+// lives in each Mac's own AlpesOS, so a task taken by one Mac only never showed on the other.
+// A task is deleted once every Mac has acknowledged it, or after KEEP_DAYS (a Mac switched off
+// for weeks must not keep tasks here forever).
 //
 //   POST   /taches          DEPOT_TOKEN    { id, texte, quand?, projet?, priorite? } → 201
-//   POST   /taches/prendre  RELEVE_TOKEN*  → { taches: [...] } leased to this Mac, oldest first
-//   POST   /taches/relevees RELEVE_TOKEN*  { ids: [...] } → rows deleted
+//   POST   /taches/prendre  RELEVE_TOKEN*  → { taches: [...] } not yet acknowledged by this Mac
+//   POST   /taches/relevees RELEVE_TOKEN*  { ids: [...] } → acknowledged by this Mac
 
 const WHEN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const ID = /^[A-Za-z0-9_-]{6,64}$/;
-const LEASE_MS = 5 * 60e3;
+const KEEP_DAYS = 14;
 
 const json = (body, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json; charset=utf-8' },
@@ -28,11 +30,12 @@ async function same(a, b) {
   return d === 0;
 }
 
+// the Macs that pick up: the names of the read-token secrets
+const releveurs = env => Object.keys(env).filter(n => n.startsWith('RELEVE_TOKEN') && typeof env[n] === 'string').sort();
+
 // name of the read token this request carries, or null
 async function releveur(token, env) {
-  for (const [name, value] of Object.entries(env)) {
-    if (name.startsWith('RELEVE_TOKEN') && typeof value === 'string' && (await same(token, value))) return name;
-  }
+  for (const name of releveurs(env)) if (await same(token, env[name])) return name;
   return null;
 }
 
@@ -70,24 +73,28 @@ export default {
     if ((pathname === '/taches/prendre' && req.method === 'POST') || (pathname === '/taches' && req.method === 'GET')) {
       const mac = await releveur(token, env);
       if (!mac) return json({ error: 'non autorisé' }, 401);
-      // one statement, so atomic: a row leased to one Mac is not handed to another until the
-      // lease runs out; the same Mac gets its own rows back, to acknowledge them again
-      const now = Date.now();
+      // acks holds ',NAME,NAME,' for the Macs that already filed the task
       const { results } = await env.DB.prepare(
-        `UPDATE taches SET prise_par = ?1, prise_a = ?2
-         WHERE id IN (SELECT id FROM taches WHERE prise_par IS NULL OR prise_par = ?1 OR prise_a < ?3 ORDER BY recue LIMIT 100)
-         RETURNING id, texte, quand, projet, priorite, recue`,
-      ).bind(mac, now, now - LEASE_MS).all();
-      return json({ taches: (results ?? []).sort((a, b) => a.recue.localeCompare(b.recue)) });
+        `SELECT id, texte, quand, projet, priorite, recue FROM taches
+         WHERE instr(acks, ',' || ?1 || ',') = 0 ORDER BY recue LIMIT 100`,
+      ).bind(mac).all();
+      return json({ taches: results ?? [] });
     }
 
     if (pathname === '/taches/relevees' && req.method === 'POST') {
-      if (!(await releveur(token, env))) return json({ error: 'non autorisé' }, 401);
+      const mac = await releveur(token, env);
+      if (!mac) return json({ error: 'non autorisé' }, 401);
       let body;
       try { body = await req.json(); } catch { return json({ error: 'JSON invalide' }, 400); }
       const ids = (Array.isArray(body?.ids) ? body.ids : []).map(String).filter(x => ID.test(x)).slice(0, 100);
-      if (ids.length) await env.DB.batch(ids.map(id => env.DB.prepare('DELETE FROM taches WHERE id = ?').bind(id)));
-      return json({ ok: true, supprimees: ids.length });
+      const all = releveurs(env);
+      const everyMac = all.map((_, i) => `instr(acks, ',' || ?${i + 2} || ',') > 0`).join(' AND ');
+      const cutoff = new Date(Date.now() - KEEP_DAYS * 864e5).toISOString();
+      await env.DB.batch([
+        ...ids.map(id => env.DB.prepare(`UPDATE taches SET acks = acks || ?1 || ',' WHERE id = ?2 AND instr(acks, ',' || ?1 || ',') = 0`).bind(mac, id)),
+        env.DB.prepare(`DELETE FROM taches WHERE (${everyMac}) OR recue < ?1`).bind(cutoff, ...all),
+      ]);
+      return json({ ok: true, relevees: ids.length });
     }
 
     return json({ error: 'introuvable' }, 404);
