@@ -1134,18 +1134,38 @@ app.get('/api/echanges', (req, res) => {
   if (!e) return res.json({ partenaire: null });
   const depuis = new Date(Date.now() - JOURS * 864e5).toISOString();
   const groupes = sujets.grouper(e.messages);
+  const partage = !!partenaires.etat().connexions.find(x => x.id === e.c.id)?.partage;
   const visibles = req.query.tout ? groupes : groupes.filter(g => g.messages.at(-1).quand >= depuis);
   res.json({
-    partenaire: e.court, connexion: e.c.id, partage: !!partenaires.etat().connexions.find(x => x.id === e.c.id)?.partage,
+    partenaire: e.court, connexion: e.c.id, partage,
     missions: { enCours: e.act.enCours, terminees: e.act.terminees },
     sujets: visibles.map(g => ({
       id: g.id, titre: g.titre, messages: g.messages,
       sansReponse: g.messages.some(m => m.type === 'question' && !m.repondu),
       note: g.messages.every(m => memoire.note(m.id)),
+      documents: partage ? echanges.cites(g.messages.map(m => `${m.sujet}\n${m.texte ?? ''}`).join('\n')) : [],
     })),
     caches: groupes.length - visibles.length,
     rangement: sujets.etat(),
   });
+});
+// A document of the shared space, as text to read in the page
+app.get('/api/echanges/document', async (req, res) => {
+  try {
+    const { fichier, ...d } = await echanges.document(String(req.query.chemin ?? ''));
+    res.json(d);
+  } catch (e) { echangeErr(res, e); }
+});
+// and as a file. The partner wrote it: only what a browser shows without running anything opens
+// in the tab, the rest is downloaded.
+const SUR_PLACE = /\.(pdf|png|jpe?g|gif|webp)$/i;
+app.get('/api/echanges/fichier', async (req, res) => {
+  try {
+    const d = await echanges.document(String(req.query.chemin ?? ''));
+    res.set('X-Content-Type-Options', 'nosniff');
+    if (!SUR_PLACE.test(d.nom)) res.attachment(d.nom);
+    if (d.fichier) res.sendFile(d.fichier); else res.type('text/plain').send(d.texte);
+  } catch (e) { echangeErr(res, e); }
 });
 // A conversation is named by one of its messages: its subject id changes when the filing agent
 // files it. An answer replies to the partner's latest question still unanswered, else to their
