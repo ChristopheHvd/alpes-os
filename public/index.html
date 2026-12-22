@@ -418,6 +418,35 @@ button.cx-chip:hover { border-color: var(--ink-3); }
 .ec-ra input[type="checkbox"] { accent-color: var(--accent); margin: 0; }
 .ec-new { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 4px 16px 14px; margin-bottom: 12px; }
 .ec-m .ec-form { padding: 0 0 12px; }
+/* a document of the shared space: its line above the conversation, then a page to read it */
+.ec-docs { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 6px; }
+.ec-doc { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; box-sizing: border-box; min-height: 36px; padding: 5px 12px 5px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font: 500 13px/1.35 var(--font); text-decoration: none; }
+.ec-doc:hover { border-color: var(--ink-3); }
+.ec-doc svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--ink-2); stroke-width: 1.7; }
+.ec-doc span { min-width: 0; overflow-wrap: anywhere; }
+.ec-doc small { flex: none; color: var(--ink-2); font-size: 12px; font-weight: 400; }
+.ec-lire { grid-column: 1 / -1; display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 0 48px; align-items: start; padding: 20px 28px 32px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.ec-lire > header { grid-column: 1 / -1; padding-bottom: 14px; margin-bottom: 20px; border-bottom: 1px solid var(--line-soft); }
+.ec-lire > header a { color: var(--ink-2); font-size: 13px; text-decoration: none; }
+.ec-lire > header a:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.ec-lire > header h1 { margin: 8px 0 2px; font: 600 20px/1.3 var(--font); overflow-wrap: anywhere; }
+.ec-lire > header small { color: var(--ink-2); font-size: 12.5px; }
+.ec-som { position: sticky; top: 76px; max-height: calc(100vh - 100px); overflow-y: auto; font-size: 13px; line-height: 1.4; }
+.ec-som button { display: block; width: 100%; padding: 6px 0; border: 0; background: none; color: var(--ink-2); font: inherit; text-align: left; cursor: pointer; }
+.ec-som button:hover { color: var(--ink); }
+.ec-txt { grid-column: 2; max-width: 72ch; margin: 0; font-size: 14.5px; line-height: 1.6; }
+.ec-txt :is(h1, h2, h3) { margin: 28px 0 8px; font: 600 15px/1.35 var(--font); scroll-margin-top: 76px; }
+.ec-txt h1 { font-size: 20px; } .ec-txt h2 { font-size: 17px; }
+.ec-txt > :first-child { margin-top: 0; }
+.ec-txt p, .ec-txt ul, .ec-txt ol { margin: 0 0 12px; }
+.ec-txt li { margin-bottom: 4px; }
+.ec-txt table { display: block; overflow-x: auto; margin: 0 0 16px; border-collapse: collapse; font-size: 13px; line-height: 1.45; overflow-wrap: normal; }
+.ec-txt :is(th, td) { padding: 7px 12px 7px 0; border-bottom: 1px solid var(--line-soft); text-align: left; vertical-align: top; }
+.ec-txt th { color: var(--ink-2); font-weight: 600; }
+.ec-txt blockquote { margin: 0 0 12px; padding: 10px 14px; border-radius: 8px; background: var(--sunken); }
+.ec-txt pre, .ec-brut { margin: 0 0 12px; font: 400 13px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.ec-txt hr { border: 0; border-top: 1px solid var(--line-soft); margin: 24px 0; }
+@media (max-width: 860px) { .ec-lire { grid-template-columns: minmax(0, 1fr); } .ec-txt { grid-column: 1; } .ec-lire { padding: 16px 16px 24px; } .ec-som { position: static; max-height: none; margin-bottom: 24px; } .ec-txt :is(h1, h2, h3) { scroll-margin-top: 120px; } }
 @media (max-width: 860px) { .ec { grid-template-columns: 1fr; gap: 24px; } }
 @media (max-width: 640px) { .cx-board { grid-auto-flow: row; grid-auto-columns: auto; overflow-x: visible; } .cx-col:not(:has(.cx-card)) { display: none; } .cx-detail { padding: 18px 16px 20px; } }
 
@@ -1559,12 +1588,12 @@ a.pf-card.res-cours p { color: var(--accent); }
 .icobtn, .gear, .nav a, .pf-seg button, .rg-tg, .rg-sw button, .chat .ib,
 .cx-seg button, .cx-tabs a, .rg-tabs button, .pr .seg button, .pjv-st button, .crm-steps button, .rg-days button, .hints button,
 .bd-ib, .bd-box, .pjv-ib, .todo .ib, .sg-x, button.cx-chip, .stagebtn, .zoom button, .dom, .sb-pill, .vw .bottom .files button,
-.entry .fl button, .orph button, .cx-card, .cx-it, .rg-li, .pr-step, .pjv-gh, .bd-all, .bd-lnk, .ec-sel, .li-chip, .res-fmt a
+.entry .fl button, .orph button, .cx-card, .cx-it, .rg-li, .pr-step, .pjv-gh, .bd-all, .bd-lnk, .ec-sel, .ec-doc, .li-chip, .res-fmt a
 { transition: transform var(--t-press) var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out); }
 .btn:not(:disabled):active, .icobtn:not(:disabled):active, .gear:active, .nav a:active, .pf-seg button:active, .rg-tg:active, .rg-sw button:active, .chat .ib:active,
 .cx-seg button:active, .cx-tabs a:active, .rg-tabs button:active, .pr .seg button:active, .pjv-st button:active, .crm-steps button:not(.on):active, .rg-days button:active, .hints button:active,
 .bd-ib:active, .bd-box:active, .pjv-ib:active, .todo .ib:active, .sg-x:active, button.cx-chip:active, .stagebtn:active, .zoom button:active, .dom:active, .sb-pill:active, .vw .bottom .files button:active,
-.entry .fl button:active, .orph button:active, .cx-card:active, .cx-it:active, .rg-li:active, .pr-step:active, .pjv-gh:active, .bd-all:active, .bd-lnk:active, .ec-sel:active, .res-fmt a:active, .gcard:active { transform: scale(.97); }
+.entry .fl button:active, .orph button:active, .cx-card:active, .cx-it:active, .rg-li:active, .pr-step:active, .pjv-gh:active, .bd-all:active, .bd-lnk:active, .ec-sel:active, .ec-doc:active, .res-fmt a:active, .gcard:active { transform: scale(.97); }
 /* 1, 15 - overlays: scrim fades, the panel rises a little, heavier means slower */
 .modal:not([hidden]), .viewer:not([hidden]), .appview:not([hidden]) { animation: mo-fade var(--t-in-lg) var(--ease-out); }
 .modal > .dlg, .viewer > .vw, .appview > .av { animation: mo-rise var(--t-in-lg) var(--ease-out); }
@@ -4779,23 +4808,31 @@ function cxFiche(c, act, r) {
   </section>`;
 }
 /* ---------- échanges: the partner's missions, and the messages gathered by subject ---------- */
-// #echanges, #echanges/repondre/<message id> (from Aujourd'hui: opens the subject holding it)
+// #echanges, #echanges/repondre/<message id> (from Aujourd'hui: opens the subject holding it),
+// #echanges/document/<path> (a document of the shared space, to read)
 // a conversation is followed by one of its message ids: its subject id changes once it is filed
 let ec = null, ecSig = '', ecOpen = null, ecTout = false, ecForm = null, ecPlein = new Set(), ecAgent = new Set(), ecEnvoi = new Set();
 const ecDans = (s, set) => s.messages.some(m => set.has(m.id));
 const ecRoute = () => {
-  const m = location.hash.match(/^#echanges(?:\/repondre\/([^/]+))?$/);
-  return m && { repondre: m[1] ? decodeURIComponent(m[1]) : null };
+  const m = location.hash.match(/^#echanges(?:\/(repondre|document)\/([^/]+))?$/);
+  if (!m) return null;
+  let cle = null;
+  try { cle = m[2] ? decodeURIComponent(m[2]) : null; } catch (e) { /* a hand-made address */ }
+  return { repondre: m[1] === 'repondre' ? cle : null, document: m[1] === 'document' ? cle : null };
 };
 const ecHeure = iso => { const d = new Date(iso); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; };
 const EC_ETAPES = ['Envoyée', 'Chez', 'Faite'];
 const EC_RANG = { submitted: 1, working: 2, 'input-required': 2, completed: 3 };
 const EC_ATTENTE = { accord: 'Accepter ?', decision: 'L\'ajouter à ta journée ?', validation: 'Valider le résultat ?' };
+const DEMO_DOC = {
+  chemin: 'prospection/2026-01-05-besoins-groupe-exemple.md', nom: '2026-01-05-besoins-groupe-exemple.md', modifie: '2026-01-05T10:00', par: 'Camille Exemple', lisible: true,
+  texte: '## Le besoin\n\nGroupe Exemple répond à **40 demandes de devis par semaine**, sur 3 sites.\n\n## Les étapes\n\n| Étape | Résultat | Priorité |\n|---|---|---|\n| 1. Lecture des demandes | Une fiche par demande | Haute |\n| 2. Brouillon de devis | Un devis à relire | Haute |\n| 3. Relance | Un mail à valider | Moyenne |\n\n## Les questions ouvertes\n\n- Qui valide les devis de chaque site ?\n- Quel catalogue fait foi ?',
+};
 // demo mode: a fictitious partner and conversations, dated around now, nothing sent
 function demoEchanges() {
   const il = h => new Date(Date.now() - h * 36e5).toISOString();
   const M = (id, sens, h, sujet, texte, type = 'info') => ({ id: `demo-${id}`, sens, quand: il(h), sujet, texte, type });
-  const S = (titre, messages, sansReponse = false) => ({ id: `demo-s-${messages[0].id}`, titre, messages, sansReponse, note: !sansReponse });
+  const S = (titre, messages, sansReponse = false, documents = []) => ({ id: `demo-s-${messages[0].id}`, titre, messages, sansReponse, documents, note: !sansReponse });
   return {
     demo: true, partenaire: 'Camille Exemple', connexion: 'demo', partage: true, caches: 0, rangement: { rangeLe: il(0.5) },
     missions: {
@@ -4810,7 +4847,7 @@ function demoEchanges() {
         M('a1', 'recu', 26, 'Groupe Exemple', 'Le DG de **Groupe Exemple** a vu la démo chez un client. Il veut la même chose pour ses 3 sites, budget validé autour de **40 k€**.'),
         M('a2', 'envoyee', 25, 'Groupe Exemple', 'Top ! Je bloque mardi 10 h pour la démo, je prépare un cas sur leurs devis.'),
         M('a3', 'recu', 1.5, 'Groupe Exemple', 'Il demande s\'il peut venir avec sa DAF et son responsable informatique. Je leur confirme ?', 'question'),
-      ], true),
+      ], true, [DEMO_DOC]),
       S('Maison Fictive, phase 2 signée', [
         M('b1', 'recu', 5, 'Maison Fictive', 'Devis phase 2 signé ce matin 🎉 **24 000 €**, démarrage le mois prochain.'),
         M('b2', 'envoyee', 4.5, 'Maison Fictive', 'Excellent, merci ! J\'envoie la facture d\'acompte aujourd\'hui.'),
@@ -4825,11 +4862,67 @@ function demoEchanges() {
     ],
   };
 }
+/* a shared document: read once when opened, never redrawn by the polling */
+let ecDoc = null, ecRetour = 0;
+const ecDocLien = d => (d.lisible ? `#echanges/document/${encodeURIComponent(d.chemin)}` : `/api/echanges/fichier?chemin=${encodeURIComponent(d.chemin)}`);
+const ecDocs = docs => (docs?.length ? `<div class="ec-docs">${docs.map(d => `<a class="ec-doc" href="${esc(ecDocLien(d))}"${d.lisible ? '' : ' target="_blank" rel="noopener"'}><svg aria-hidden="true"><use href="#i-file"/></svg><span>${esc(ecDocNom(d))}</span><small>${esc(cxDate(d.modifie))}</small></a>`).join('')}</div>` : '');
+// "2026-12-18-cdc-fonctionnel.md" reads "cdc fonctionnel"; other formats keep their extension
+const ecDocNom = d => { const n = d.nom.replace(/^\d{4}-\d{2}-\d{2}[-_ ]+(?=.*\p{L}.*\.)/u, ''); const b = (/\.(md|markdown|txt)$/i.test(n) ? n.replace(/\.[^.]+$/, '') : n).replace(/[-_]+/g, ' ').trim() || d.nom; return b[0].toUpperCase() + b.slice(1); };
+async function openEcDoc(chemin) {
+  if (ecDoc?.chemin === chemin && !ecDoc.erreur) { if (!$('#ec-body .ec-lire')) renderEcDoc(); return; }
+  const mien = ecDoc = { chemin, charge: true };
+  renderEcDoc();
+  let r;
+  try {
+    if (demoOn) r = DEMO_DOC;
+    else {
+      const rep = await fetch(`/api/echanges/document?chemin=${encodeURIComponent(chemin)}`);
+      r = await rep.json();
+      if (!rep.ok) throw new Error(r.error);
+    }
+  } catch (e) { r = { erreur: e.message }; }
+  if (ecDoc !== mien) return;   // another document was opened meanwhile
+  ecDoc = { ...r, chemin };
+  if (ecRoute()?.document === chemin) renderEcDoc();
+}
+function renderEcDoc() {
+  const d = ecDoc, el = $('#ec-body');
+  const nom = d.nom ?? d.chemin.split('/').pop();
+  const markdown = /\.(md|markdown)$/i.test(nom);
+  // the document's own title when it opens with one, else its file name
+  const h1 = markdown && /^\s*# (.+)\n/.exec(d.texte ?? '');
+  const texte = h1 ? d.texte.slice(h1[0].length) : d.texte;
+  el.innerHTML = `<article class="ec-lire"><header><a href="#echanges">← Échanges</a><h1>${esc(h1 ? h1[1].replace(/[*`_]+/g, '').trim() : ecDocNom({ nom }))}</h1>
+      ${d.modifie ? `<small>Modifié le ${esc(cxDate(d.modifie))} par ${esc(d.par)}</small>` : ''}</header>
+    ${d.charge ? '<p class="ec-txt ec-empty" role="status">Chargement…</p>'
+      : d.erreur ? `<p class="ec-txt" role="alert">${esc(d.erreur)} <button type="button" class="btn sm" data-doc-re>Réessayer</button></p>`
+        : `<div class="ec-txt">${markdown ? md(cxLiens(texte)) : `<pre class="ec-brut">${esc(texte)}</pre>`}</div>`}</article>`;
+  const txt = el.querySelector('div.ec-txt');
+  if (!txt) return;
+  const titres = [...txt.querySelectorAll('h2')];
+  if (titres.length > 2) {
+    const nav = document.createElement('nav');
+    nav.className = 'ec-som';
+    nav.setAttribute('aria-label', 'Sommaire');
+    for (const h of titres) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = h.textContent;
+      b.onclick = () => { h.tabIndex = -1; h.focus({ preventScroll: true }); h.scrollIntoView({ behavior: motionOff ? 'auto' : 'smooth' }); };
+      nav.append(b);
+    }
+    txt.before(nav);
+  }
+  // 14 - the text takes the place of "Chargement…"
+  if (!motionOff) txt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: EASE_OUT });
+}
 async function loadEc(force) {
   if (!ecRoute()) return;
+  if (ecRoute().document) return openEcDoc(ecRoute().document);
   if (demoOn) ec = ec?.demo ? ec : demoEchanges();
   else try { ec = await api(`/api/echanges${ecTout ? '?tout=1' : ''}`); } catch (e) { return; }
   const r = ecRoute();
+  if (!r || r.document) return;   // left for a document while the list was loading
   if (r.repondre && ec.sujets) {
     // an older question is beyond the 30 days: look again among all of them
     if (!ec.sujets.some(x => x.messages.some(m => m.id === r.repondre)) && !ecTout && ec.caches) { ecTout = true; return loadEc(force); }
@@ -4877,7 +4970,7 @@ function ecSujet(s, p) {
   const plein = ecDans(s, ecPlein), vus = plein ? s.messages : s.messages.slice(-3), caches = s.messages.length - vus.length;
   const bulle = m => `<div class="ec-b${m.sens === 'recu' ? '' : ' me'}"><div class="ec-bh"><b>${esc(who(m))}</b><span>${esc(cxWhen(m.quand))}</span></div><div class="cx-md">${md(cxLiens(m.texte))}</div></div>`;
   const agent = ecDans(s, ecAgent), envoi = ecDans(s, ecEnvoi);
-  return `<div class="ec-th open">${head}
+  return `<div class="ec-th open">${head}${ecDocs(s.documents)}
     <div class="ec-conv">${caches ? `<button type="button" class="ec-fold" data-plein="${esc(der.id)}">${caches} message${caches > 1 ? 's' : ''} plus ancien${caches > 1 ? 's' : ''}</button>` : ''}${vus.map(bulle).join('')}</div>
     <form class="ec-form" data-rep="${esc(ecOpen)}">
       <textarea data-k="ec-rep" name="texte" required placeholder="Ta réponse, en Markdown" aria-label="Réponse dans ${esc(s.titre)}"></textarea>
@@ -4908,10 +5001,19 @@ function renderEc() {
   CASCADE.echanges();
 }
 $('#ec-body').addEventListener('click', async e => {
-  const link = e.target.closest('.cx-md a[data-link]');
-  if (link) { if (/^https?:\/\//i.test(link.dataset.link)) window.open(link.dataset.link, '_blank', 'noopener'); return; }
+  const link = e.target.closest(':is(.cx-md, .ec-txt) a[data-link]');
+  if (link) {
+    const l = link.dataset.link;
+    if (/^https?:\/\//i.test(l)) { window.open(l, '_blank', 'noopener'); return; }
+    // a link to a shared document, by its path in the space
+    let cible = l; try { cible = decodeURI(l); } catch (err) { /* as typed */ }
+    const d = (ec?.sujets ?? []).flatMap(x => x.documents ?? []).find(x => cible.endsWith(x.chemin));
+    if (d?.lisible) { ecRetour = scrollY; location.hash = ecDocLien(d); } else if (d) window.open(ecDocLien(d), '_blank', 'noopener');
+    return;
+  }
   const b = e.target.closest('button');
   if (!b) return;
+  if ('docRe' in b.dataset) { openEcDoc(ecRoute().document); return; }
   if ('ecForm' in b.dataset) { ecForm = b.dataset.ecForm || null; renderEc(); $('#ec-body').querySelector('.ec-form:not([data-rep]) :is(input:not([type="date"]):not([type="checkbox"]), textarea)')?.focus(); return; }
   if (b.dataset.sujet) { const s = ec.sujets.find(x => x.messages.some(m => m.id === b.dataset.sujet)); ecOpen = s && ecOpen && ecDans(s, new Set([ecOpen])) ? null : b.dataset.sujet; renderEc(); return; }
   if (b.dataset.plein) { ecPlein.add(b.dataset.plein); renderEc(); return; }
@@ -4959,7 +5061,16 @@ $('#ec-body').addEventListener('submit', async e => {
     await loadEc(true);
   } catch (err) { toast(err.message, true); } finally { btn.disabled = false; }
 });
-function onEcHash() { if (ecRoute()) { window.scrollTo(0, 0); loadEc(true); } }
+// back from a document: the conversation is where it was left
+$('#ec-body').addEventListener('click', e => { if (e.target.closest('a.ec-doc[href^="#"]')) ecRetour = scrollY; }, true);
+async function onEcHash(e) {
+  const r = ecRoute();
+  if (!r) return;
+  const retour = !r.document && !r.repondre && /#echanges\/document\//.test(e?.oldURL ?? '') ? ecRetour : 0;
+  window.scrollTo(0, 0);
+  await loadEc(true);
+  if (retour) window.scrollTo(0, retour);
+}
 addEventListener('hashchange', onEcHash);
 
 // dates and labels shared with the CRM

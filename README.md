@@ -186,7 +186,8 @@ Onglet Outils › Connexions : les OS partenaires (SIMATIS OS d'abord) reliés p
 d'agents ([os-agents-relay](https://github.com/ChristopheHvd/os-agents-relay)). Leurs missions
 arrivent dans les Propositions d'Aujourd'hui ou partent chez un agent délégué, selon le niveau
 d'autonomie réglé pour chaque partenaire ; Christophe leur en confie aussi, et échange avec eux des
-messages en Markdown. Le suivi commercial qu'un partenaire partage est gardé en copie dans
+messages en Markdown. Un document de l'espace partagé cité dans une conversation (chemin, lien ou nom de
+fichier) s'ouvre depuis Échanges. Le suivi commercial qu'un partenaire partage est gardé en copie dans
 `output/crm/` (onglet CRM) ; ce que Christophe y change repart chez lui, et
 seuls les faits marquants vont au curateur du second brain. Inscrire AlpesOS une fois, avec la clé
 d'inscription du relais, puis redémarrer :
