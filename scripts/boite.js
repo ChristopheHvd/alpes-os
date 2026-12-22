@@ -12,9 +12,10 @@
 //   node scripts/boite.js mail recents [--jours 7] [--max 60]
 //   node scripts/boite.js mail cherche <texte> [--jours 365] [--max 20] [--dossiers INBOX,SENT,ARCHIVE]
 //   node scripts/boite.js mail lire <fil> [--derniers 5] [--max-car 4000]
-//   node scripts/boite.js mail brouillon --a <adresses> --objet <objet> [--cc <adresses>] [--texte] [--sans-signature] < texte.txt
+//   node scripts/boite.js mail brouillon --a <adresses> --objet <objet> [--cc <adresses>] [--texte] [--sans-signature] [--nouveau | --remplace <id>] < texte.txt
 //     HTML by default: the text becomes paragraphs (links clickable) followed by the mailbox's
-//     default signature. --html: stdin is already HTML. --texte: plain text, no signature.
+//     default signature. Refused when a draft already waits for this recipient: --remplace rewrites
+//     it (attachments kept), --nouveau adds one on another subject. --html: stdin is already HTML. --texte: plain text, no signature.
 //   node scripts/boite.js contacts cherche <nom ou adresse> [--max 20]
 //     Infomaniak address book. Token: INFOMANIAK_CONTACTS_TOKEN, contactsToken in
 //     ~/.config/alpesia/infomaniak.json or credentials/infomaniak.json, else the mail token.
@@ -101,7 +102,15 @@ try {
     const body = fs.readFileSync(0, 'utf8');
     if (!body.trim()) throw new Error('texte du brouillon vide (à passer sur l’entrée standard)');
     const texte = args.includes('--texte'), html = args.includes('--html');
-    out({ ...(await mail().createDraft({ to, cc: flag('cc'), subject, body: html ? '' : body, html: html ? body : undefined, texte, signature: !args.includes('--sans-signature') })), envoye: false });
+    const m = { to, cc: flag('cc'), subject, body: html ? '' : body, html: html ? body : undefined, texte, signature: !args.includes('--sans-signature') };
+    try {
+      const id = flag('remplace');
+      out({ ...(id ? await mail().updateDraft(id, m) : await mail().createDraft(m, { nouveau: args.includes('--nouveau') })), envoye: false });
+    } catch (e) {
+      if (!e.drafts) throw e;
+      out({ erreur: `${e.message} : même sujet, relancer avec --remplace <id> ; autre sujet, avec --nouveau`, brouillons: e.drafts });
+      process.exitCode = 1;
+    }
   } else if (cmd === 'contacts' && sub === 'cherche') {
     if (!rest.length) throw new Error('contacts cherche <nom ou adresse>');
     out(await makeContacts(contactsToken).search(rest.join(' '), { max: num('max', 20) }));
