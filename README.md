@@ -117,7 +117,8 @@ scope `drive`, déposé dans `credentials/kdrive.json` : `{ "token": "…" }`
 `node scripts/boite.js` donne à n'importe quel agent (Claude, Codex, un script) une
 lecture de la boîte pro et de l'agenda pro, en appel direct à l'API Infomaniak,
 sans serveur MCP : `comptes`, `mail recents`, `mail cherche <texte>`, `mail lire <fil>`, `agenda`, et
-`mail brouillon` (enregistre un brouillon, n'envoie jamais). Sortie JSON, aucun jeton affiché.
+`mail brouillon` (enregistre un brouillon, n'envoie jamais, et refuse d'en ajouter un quand un autre
+attend déjà pour ce destinataire, sauf `--nouveau` ; `--remplace <id>` le réécrit). Sortie JSON, aucun jeton affiché.
 
 Jeton, premier trouvé : variables `INFOMANIAK_TOKEN` (scope `mail`) et
 `INFOMANIAK_CALENDAR_TOKEN` (scope `workspace:calendar`, sinon `INFOMANIAK_TOKEN`), puis

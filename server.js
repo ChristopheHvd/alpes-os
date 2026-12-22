@@ -34,7 +34,7 @@ import { makeCalendarState } from './lib/calendarstate.js';
 import { makeProjectsOrder } from './lib/projectsorder.js';
 import { searchBrain } from './lib/search.js';
 import { makeChat, SYSTEM as CHAT_SYSTEM } from './lib/chat.js';
-import { makeDelegations, listSkills, listMcp, userSkillsDir, RULES as AGENT_RULES } from './lib/delegations.js';
+import { makeDelegations, draftsWaiting, listSkills, listMcp, userSkillsDir, RULES as AGENT_RULES } from './lib/delegations.js';
 import { makeMeetings, MEETINGS_TOOLS, BRIEF as MEETINGS_BRIEF, localSummaries } from './lib/meetings.js';
 import { makeStandup, slotNow } from './lib/standup.js';
 import { makeChatLog } from './lib/chatlog.js';
@@ -660,24 +660,28 @@ app.post('/api/delegations/:id/:act', (req, res) => {
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 // the only way out for an agent, delegated or in the chat: a draft, never a sent mail.
-// Each may rewrite only its own drafts.
+// Each may rewrite its own drafts, and those left by another delegated task: a second
+// task on the same subject updates the first one's draft instead of adding a twin.
 const chatDrafts = new Map();   // chat id → ids of the drafts it made
 app.post('/api/mail/draft', async (req, res) => {
-  const { id, to, cc, bcc, subject, body, delegation, chat: chatOf, files } = req.body ?? {};
+  const { id, to, cc, bcc, subject, body, delegation, chat: chatOf, files, nouveau } = req.body ?? {};
   if (!to || !subject || !body) return res.status(400).json({ error: 'destinataire, objet et corps sont requis' });
   if (!mail.status().hasDrafts) return res.status(403).json({ error: "la boîte mail n'est pas reliée : il manque le jeton Infomaniak (credentials/infomaniak.json). Note le texte du mail dans RAPPORT.md en attendant." });
-  if (id && delegation && !delegations.ownsDraft(String(delegation), String(id))) return res.status(403).json({ error: "ce brouillon n'a pas été créé par cette tâche : tu ne peux modifier que les tiens" });
-  if (id && !delegation && !chatDrafts.get(String(chatOf))?.has(String(id))) return res.status(403).json({ error: "ce brouillon n'a pas été créé dans cette conversation : tu ne peux modifier que les tiens" });
+  const mine = d => delegations.madeDraft(d) || !!chatDrafts.get(String(chatOf))?.has(d);
+  if (id && !mine(String(id))) return res.status(403).json({ error: "ce brouillon n'a pas été créé par un agent d'AlpesOS : tu ne peux pas le modifier" });
   try {
     const out = path.join(ROOT, 'output');
     const own = delegation ? delegations.get(String(delegation)) : null;
     const paths = attachable(files, { base: own ? path.join(ROOT, own.dossier) : cfg.secondBrain, roots: [cfg.secondBrain, driveRoot, out] });
     const m = { to, cc, bcc, subject, body, files: paths };
-    const d = id ? await mail.updateDraft(String(id), m) : await mail.createDraft(m);
+    const d = id ? await mail.updateDraft(String(id), m) : await mail.createDraft(m, { nouveau: nouveau === true });
     if (delegation) delegations.noteDraft(String(delegation), { to, subject, id: d.id });
     else if (chatOf) { if (!chatDrafts.has(String(chatOf))) chatDrafts.set(String(chatOf), new Set()); chatDrafts.get(String(chatOf)).add(d.id); }
     res.json(d);
-  } catch (e) { res.status(/introuvable|hors des|refusée|trop lourde/.test(e.message) ? 400 : 500).json({ error: e.message }); }
+  } catch (e) {
+    if (e.drafts) return res.status(409).json({ error: draftsWaiting(e.drafts.map(d => ({ ...d, id: d.id ?? delegations.draftId(d) })), mine) });
+    res.status(/introuvable|hors des|refusée|trop lourde/.test(e.message) ? 400 : 500).json({ error: e.message });
+  }
 });
 
 // A kDrive share link for a file too heavy for a mail. Only the chat reaches it,
